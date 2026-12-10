@@ -1,7 +1,8 @@
 import { requireValid } from './accounts.mjs'
 import { decodeLpPosition } from './lp-position.mjs'
 import { quoteUncollectedFees } from './uncollected-fees.mjs'
-import { resolveScenarioParameters, modelUnhedged } from './scenarios.mjs'
+import { resolveScenarioParameters, modelUnhedged, modelHedged } from './scenarios.mjs'
+import { readVenue, quoteHedge } from './venue.mjs'
 
 export function buildReport(recordedInputs, parameters = {}) {
   requireValid(recordedInputs?.schemaVersion === 1, 'INVALID_SCHEMA', 'Recorded inputs must use schema version 1.')
@@ -15,11 +16,15 @@ export function buildReport(recordedInputs, parameters = {}) {
   )
   const lp = decodeLpPosition(accounts ?? {})
   const scenarioParameters = resolveScenarioParameters(parameters, lp.startingPoint.valueUsdc)
+  const venue = readVenue(accounts ?? {}, blockTime, lp.startingPoint.currentPrice)
+  const unhedged = modelUnhedged(lp, scenarioParameters)
+  const hedge = quoteHedge(venue, scenarioParameters.hedgeSizeUsd ?? 0, scenarioParameters.collateralCapUsdc)
   const lagSeconds = Math.abs(fetchedAtMs / 1000 - blockTime)
   return {
     startingPoint: { ...lp.startingPoint, uncollectedFees: quoteUncollectedFees(lp, accounts) },
     parameters: scenarioParameters,
-    unhedged: modelUnhedged(lp, scenarioParameters),
+    unhedged,
+    hedged: modelHedged(hedge, unhedged, scenarioParameters),
     source: {
       slot, blockTime, fetchedAt,
       freshnessAtCapture: lagSeconds >= 60 ? 'stale' : 'fresh',

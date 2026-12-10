@@ -1,4 +1,5 @@
 import { requireValid } from './accounts.mjs'
+import { markHedge } from './venue.mjs'
 
 export function resolveScenarioParameters(parameters, valueUsdc) {
   const resolved = {
@@ -17,6 +18,10 @@ export function resolveScenarioParameters(parameters, valueUsdc) {
     'INVALID_LOSS_BUDGET', 'Enter a loss budget of 0 USDC or more.')
   requireValid(Number.isFinite(collateralCapUsdc) && collateralCapUsdc >= 0,
     'INVALID_COLLATERAL_CAP', 'Enter a collateral cap of 0 USDC or more.')
+  const { hedgeSizeUsd } = resolved
+  requireValid(hedgeSizeUsd === undefined || (Number.isSafeInteger(Math.round(hedgeSizeUsd * 1e6))
+      && Number.isFinite(hedgeSizeUsd) && hedgeSizeUsd >= 0 && (hedgeSizeUsd === 0 || hedgeSizeUsd >= 1e-6)),
+    'INVALID_HEDGE_SIZE', 'Enter a hedge size of zero or at least 0.000001 USD.')
   return resolved
 }
 
@@ -37,5 +42,28 @@ export function modelUnhedged(lp, { declinePercent, lossBudgetUsdc }) {
     scenarios,
     meetsLossBudget: scenarios.decline.endpointLossUsdc <= lossBudgetUsdc,
     rangeBoundaries: lp.rangeBoundaries,
+  }
+}
+
+export function modelHedged(hedge, unhedged, { horizonDays, lossBudgetUsdc }) {
+  const hours = horizonDays * 24
+  const { status, borrow, fees, sizeUsd } = hedge
+  const borrowSummary = borrow.status === 'available'
+    ? { ...borrow, horizonCarryUsdc: sizeUsd * borrow.hourlyRate * hours }
+    : borrow
+  if (status === 'unavailable') return { ...hedge, borrow: borrowSummary }
+
+  const scenarios = Object.fromEntries(Object.entries(unhedged.scenarios).map(([name, lpOutcome]) => {
+    const mark = markHedge(hedge, lpOutcome.movePercent / 100, hours)
+    return [name, { ...mark, endpointLossUsdc: lpOutcome.endpointLossUsdc - mark.hedgeNetUsdc }]
+  }))
+  const tradingFeesUsdc = sizeUsd === 0 ? 0 : fees.open.totalUsdc + fees.close.totalUsdc
+  return {
+    ...hedge,
+    borrow: borrowSummary,
+    scenarios,
+    liquidationPrice: scenarios.flat.liquidationPrice ?? null,
+    borrowBreakEvenUsdc: lossBudgetUsdc - unhedged.scenarios.decline.endpointLossUsdc
+      + scenarios.decline.hedgePnlUsdc - tradingFeesUsdc,
   }
 }
