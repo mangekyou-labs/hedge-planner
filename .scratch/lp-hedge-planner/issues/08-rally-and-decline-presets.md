@@ -4,11 +4,15 @@
 
 **Blocked by:** 06.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] On a recorded 90-day series, the rally and decline presets select the windows found by hand.
-- [ ] Each preset shows its start and end dates.
-- [ ] A second report on the same pool within 24 hours does not repeat the scan.
-- [ ] Switching windows replays without refetching the starting snapshot.
-- [ ] Rank eligible windows for this exact Whirlpool and horizon by final close divided by first open minus one. Show dates and return.
-- [ ] Apply the latest-window coverage and gap rules before ranking. Show the reason if no eligible window exists.
+- [x] On a recorded 90-day series, the rally and decline presets select the windows found by hand.
+- [x] Each preset shows its start and end dates.
+- [x] A second report on the same pool within 24 hours does not repeat the scan.
+- [x] Switching windows replays without refetching the starting snapshot.
+- [x] Rank eligible windows for this exact Whirlpool and horizon by final close divided by first open minus one. Show dates and return.
+- [x] Apply the latest-window coverage and gap rules before ranking. Show the reason if no eligible window exists.
+
+## Comments
+
+An independently worked 90-day fixture verified the winning rally and decline dates and returns. Route and UI checks with fixtures verified scan reuse across reports and horizons, 24-hour expiry, and switching without a new starting snapshot. A live CoinGecko Analyst scan remains pending. It requires an Analyst key with pool OHLCV and usage access, outbound HTTPS, and sufficient API quota. The one-minute scan can use 130 OHLCV page requests plus the usage check, and the effective rate limit must fit those pages within three minutes. The unresolved live API prerequisite is tracked in ticket 06.
