@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LP hedge planner · Session A prototype</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color: #1a202c; background: #f6f8fb; font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+  body { max-width: 940px; margin: auto; padding: 24px 20px 105px }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); line-height: 1.05; letter-spacing: -.04em; margin: .4rem 0 }
+  h2 { font-size: 1.15rem; letter-spacing: -.02em; margin: 0 0 .65rem }
+  p { margin: .35rem 0 .7rem }
+  small, .muted { color: #475569 }
+  a { color: #24569d }
+  header { margin-bottom: 1rem }
+  section { background: #fff; border: 1px solid #dbe3eb; border-radius: .7rem; margin-top: 1rem; padding: 1rem 1.1rem }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .65rem }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .65rem; margin: 0 }
+  dt { color: #475569; font-size: .84rem }
+  dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums }
+  label { display: block; font-size: .87rem; font-weight: 600 }
+  input, select, button { font: inherit }
+  input, select { display: block; width: 100%; margin-top: .15rem; border: 1px solid #91a4b7; border-radius: .35rem; padding: .38rem }
+  button { background: #fff; color: #24569d; padding: .38rem .68rem; border: 1px solid #91a4b7; border-radius: .35rem; cursor: pointer }
+  button[aria-pressed=true] { background: #24569d; color: white; border-color: #24569d }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+  td, th { border-bottom: 1px solid #dbe3eb; padding: .45rem; text-align: right }
+  td:first-child, th:first-child { text-align: left }
+  tr:last-child td { border: 0 }
+  summary { cursor: pointer; font-weight: 600 }
+  canvas { display: block; width: 100%; height: 245px }
+  .notice { border-left: 3px solid #b44d18; padding-left: .65rem; color: #793313 }
+  .result { background: #eef5fb; border-color: #b9d1e8 }
+  .layout { position: fixed; bottom: .6rem; left: 50%; transform: translateX(-50%); display: flex; gap: .3rem; padding: .4rem; background: white; border: 1px solid #91a4b7; border-radius: .5rem; width: max-content; max-width: calc(100vw - 18px); box-shadow: 0 2px 12px #192a3f18 }
+  .actions, .legend { display: flex; flex-wrap: wrap; gap: .4rem .8rem; margin: .7rem 0 }
+  .legend span::before { content: ""; display: inline-block; width: 16px; margin-right: .35rem; border-top: 3px solid var(--color) }
+  .tables { overflow-x: auto }
+  @media (min-width: 840px) {
+    main[data-layout=calculator] { display: grid; grid-template-columns: 1fr 2fr; column-gap: 1rem; align-items: start }
+    main[data-layout=calculator] #starting { grid-column: 1 / -1 }
+    main[data-layout=calculator] #controls { grid-row: span 3; position: sticky; top: .5rem }
+  }
+</style>
+</head>
+<body>
+<header>
+  <small>Session A · Throwaway prototype</small>
+  <h1>LP hedge planner</h1>
+  <p>Explore sizing, collateral and replay for a fixed SOL hedge against a SOL/USDC LP position.</p>
+</header>
+<main id="report">
+  <section id="starting">
+    <h2>Starting point</h2>
+    <dl id="start"></dl>
+    <p class="muted">Illustrative LP position at a recorded market price. Uncollected fees unavailable for this illustration.</p>
+  </section>
+  <section id="controls">
+    <h2>Inputs</h2>
+    <form id="inputs">
+      <div class="grid">
+        <label>SOL decline (%)<input name="decline" type="number" min="1" max="95" value="10"></label>
+        <label>Horizon (days)<input name="days" type="number" min="1" max="90" value="7"></label>
+        <label>Loss budget (USDC)<input name="budget" type="number" min="0" max="10000" value="70"></label>
+        <label>Collateral cap (USDC)<input name="cap" type="number" min="0" max="20000" value="100"></label>
+        <label>LP position value (USDC)<select name="value"><option>500</option><option selected>2000</option><option>5000</option></select></label>
+        <label>Range either side (%)<select name="width"><option>2</option><option selected>10</option><option>25</option></select></label>
+      </div>
+      <div class="actions" aria-label="Example inputs">
+        <button type="button" data-case="feasible">Feasible hedge</button>
+        <button type="button" data-case="tight">Tight collateral cap</button>
+        <button type="button" data-case="zero">Zero hedge</button>
+        <button type="button" data-case="breach">Historical breach</button>
+      </div>
+    </form>
+  </section>
+  <section id="answer" class="result" aria-live="polite">
+    <h2 id="verdict"></h2>
+    <p id="constraint"></p>
+    <dl id="sizing"></dl>
+  </section>
+  <section id="scenarios">
+    <h2>End-of-horizon scenarios</h2>
+    <div class="tables"><table><thead><tr><th scope="col">Scenario</th><th scope="col">SOL price</th><th scope="col">LP position value</th><th scope="col">With hedge</th><th scope="col">Endpoint loss</th></tr></thead><tbody id="scenarios-body"></tbody></table></div>
+    <details id="fees"><summary>Fees and borrow</summary><dl id="costs"></dl><p class="muted">JLP charges borrow on the full size and has zero funding. Leverage of 1.1×–250× and the 10 USDC minimum are Jupiter interface limits.</p></details>
+  </section>
+  <section id="history">
+    <h2>Historical replay</h2>
+    <p id="historical-plan"></p>
+    <p id="coverage" class="muted"></p>
+    <p id="replay-status"></p>
+    <div id="chart">
+      <div class="legend"><span style="--color:#64748b">LP position</span><span style="--color:#24569d">With hedge</span><span style="--color:#b44d18">Breach candle</span></div>
+      <canvas id="curves" aria-label="Replay of LP position value and value with hedge in USDC" role="img"></canvas>
+      <dl id="replay-metrics"></dl>
+    </div>
+    <p class="muted">Replay applies historical pool returns to the starting price and holds the borrow rate constant. A candle high checks breach, and candle closes value the curves.</p>
+    <p class="notice">Largest-rally and largest-decline weeks unavailable. This experiment has one recorded week of pool candles.</p>
+    <small><a href="https://www.coingecko.com/en/api">Powered by CoinGecko API</a></small>
+  </section>
+</main>
+<div class="layout" aria-label="Report layout">
+  <button type="button" data-layout="result" aria-pressed="true">Decision first</button>
+  <button type="button" data-layout="calculator" aria-pressed="false">Calculator</button>
+  <button type="button" data-layout="replay" aria-pressed="false">Replay first</button>
+</div>
+<script>
+/* INLINE_MODEL */
+/* INLINE_FIXTURE */
+const { venue, price, rows } = fixture
+const report = document.getElementById('report')
+const form = document.getElementById('inputs')
+const el = (id) => document.getElementById(id)
+const money = (number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 }).format(number)
+const date = (seconds) => new Date(seconds * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC'
+const display = (id, entries) => {
+  el(id).innerHTML = entries.map(([label, value]) => '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('')
+}
+const cases = {
+  feasible: { decline: 10, days: 7, value: 2000, width: 10, budget: 70, cap: 100 },
+  tight: { decline: 10, days: 7, value: 2000, width: 10, budget: 70, cap: 25 },
+  zero: { decline: 10, days: 7, value: 2000, width: 10, budget: 150, cap: 100 },
+  breach: { decline: 10, days: 7, value: 2000, width: 10, budget: 70, cap: 50 },
+}
+let illustrativeReplay = false
+
+function draw(replayed) {
+  const canvas = el('curves')
+  const ratio = window.devicePixelRatio || 1
+  const height = canvas.clientHeight
+  const width = canvas.clientWidth
+  canvas.width = width * ratio
+  canvas.height = height * ratio
+  const ctx = canvas.getContext('2d')
+  ctx.scale(ratio, ratio)
+  const values = replayed.series.flatMap((point) => [point.unhedged, point.hedged]).filter((value) => value !== null)
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const inset = { left: 56, right: 8, top: 9, bottom: 27 }
+  const panelHeight = height - inset.top - inset.bottom
+  const panelWidth = width - inset.left - inset.right
+  const x = (time) => inset.left + (time - replayed.start) / (replayed.end - replayed.start) * panelWidth
+  const y = (value) => inset.top + (max - value) / (max - min || 1) * panelHeight
+  ctx.font = '11px system-ui'
+  ctx.fillStyle = '#475569'
+  ctx.strokeStyle = '#dbe3eb'
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = min + (max - min) * tick / 4
+    const top = y(value)
+    ctx.fillText(Math.round(value).toLocaleString(), 2, top + 4)
+    ctx.beginPath()
+    ctx.moveTo(inset.left, top)
+    ctx.lineTo(width - inset.right, top)
+    ctx.stroke()
+  }
+  ctx.fillText(date(replayed.start).slice(5, 10), inset.left, height - 7)
+  ctx.fillText(date(replayed.end).slice(5, 10), width - 39, height - 7)
+  for (const [key, color] of [['unhedged', '#64748b'], ['hedged', '#24569d']]) {
+    ctx.beginPath()
+    ctx.strokeStyle = color
+    ctx.lineWidth = 1.7
+    let first = true
+    for (const point of replayed.series) {
+      if (point[key] === null) break
+      if (first) ctx.moveTo(x(point.time), y(point[key]))
+      else ctx.lineTo(x(point.time), y(point[key]))
+      first = false
+    }
+    ctx.stroke()
+  }
+  if (replayed.breach) {
+    const left = x(replayed.breach.time)
+    ctx.strokeStyle = '#b44d18'
+    ctx.setLineDash([5, 4])
+    ctx.beginPath()
+    ctx.moveTo(left, inset.top)
+    ctx.lineTo(left, height - inset.bottom)
+    ctx.stroke()
+  }
+}
+
+function render() {
+  if (!form.checkValidity()) return
+  const values = Object.fromEntries([...new FormData(form)].map(([key, value]) => [key, Number(value)]))
+  const lp = position(price, values.value, values.width / 100)
+  const start = balances(lp, price)
+  const decline = values.decline / 100
+  const { days, budget, cap } = values
+  const result = sizing(lp, venue, { decline, days, budget, cap })
+  const plan = result.plan
+  display('start', [
+    ['Range, USDC/SOL', money(lp.low) + '–' + money(lp.high)],
+    ['Starting price, USDC/SOL', money(price)],
+    ['LP position value, USDC', money(start.value)],
+    ['Token balances', start.sol.toFixed(3) + ' SOL · ' + money(start.usdc) + ' USDC'],
+  ])
+  const verdict = {
+    zero: 'Zero hedge meets the loss budget',
+    feasible: money(plan.size) + ' USDC hedge meets the loss budget',
+    upside: 'Collateral cap limits upside survival',
+    budget: 'Loss budget is out of reach',
+  }
+  el('verdict').textContent = verdict[result.status]
+  el('constraint').textContent = result.gap
+    ? 'Best surviving hedge: ' + money(plan.size) + ' USDC. The decline would exceed the loss budget by ' + money(result.gap) + ' USDC.'
+    : 'Modeled decline endpoint loss ' + money(result.loss) + ' USDC against a loss budget of ' + money(budget) + ' USDC.'
+  const liquidation = plan.size ? price * (1 + (plan.deposit - requiredDeposit(plan, venue, 0, days)) / plan.size) : null
+  display('sizing', [
+    ['Collateral, USDC', money(plan.collateral)],
+    ['Leverage at entry', plan.size ? plan.leverage.toFixed(2) + '×' : '—'],
+    ['Horizon liquidation price', liquidation === null ? '—' : money(liquidation) + ' USDC/SOL'],
+    ['SOL exposure, USDC', money(start.sol * price)],
+  ])
+  el('scenarios-body').innerHTML = [['Decline', -decline], ['Flat', 0], ['Upside', decline]].map(([name, move]) => {
+    const row = outcome(lp, plan, venue, move, days)
+    return '<tr><th scope="row">' + name + '</th><td>' + money(row.price) + '</td><td>' + money(row.unhedged) + '</td><td>' +
+      (row.breach ? 'Breach' : money(row.hedged)) + '</td><td>' + (row.breach ? '—' : money(row.loss)) + '</td></tr>'
+  }).join('')
+  display('costs', [
+    ['Opening base fee', money(plan.fees.openBase)], ['Closing base fee', money(plan.fees.closeBase)],
+    ['Linear impact per trade', money(plan.fees.linear)], ['Additive impact, open', money(plan.fees.additiveOpen)],
+    ['Additive impact, close', money(plan.fees.additiveClose)], ['Borrow APR', (venue.apr * 100).toFixed(2) + '%'],
+    ['Borrow over horizon', money(plan.size * venue.apr * days / 365)],
+  ])
+  const replayPlan = illustrativeReplay ? hedge(650, 50, venue) : plan
+  el('historical-plan').textContent = illustrativeReplay
+    ? 'Illustrative replay plan: 650.00 USDC hedge with a 50.00 USDC collateral cap. The sizing result above remains visible.'
+    : 'Replaying the hedge from the sizing result.'
+  el('chart').hidden = days !== 7
+  el('coverage').textContent = ''
+  el('replay-status').classList.remove('notice')
+  if (days !== 7) {
+    el('replay-status').textContent = 'Replay unavailable for this horizon. The prototype has a recorded 7-day window.'
+    el('replay-status').classList.add('notice')
+    return
+  }
+  const replayed = replay(lp, venue, replayPlan, rows)
+  el('coverage').textContent = date(replayed.start) + ' to ' + date(replayed.end) + ' · 1-minute candles · ' +
+    (replayed.quality.fraction * 100).toFixed(1) + '% positive-volume coverage'
+  el('replay-status').textContent = replayed.breach
+    ? 'Breach in the candle beginning ' + date(replayed.breach.time) + ' at ' + money(replayed.breach.price) +
+      ' USDC/SOL. Effective collateral at the sampled high was ' + money(replayed.breach.effectiveCollateral) +
+      ' USDC. ' + (replayed.achievable ? 'Modeled extra collateral cap required: ' +
+      (Math.ceil(replayed.extra * 100) / 100).toFixed(2) + ' USDC.' : 'Extra collateral is unavailable at this hedge size.')
+    : replayPlan.size === 0 ? 'Zero hedge has no breach condition.' : 'No breach observed at 1-minute resolution.'
+  el('replay-status').classList.toggle('notice', Boolean(replayed.breach))
+  display('replay-metrics', [
+    ['LP position drawdown', money(replayed.unhedgedDrawdown)], ['Hedged drawdown before breach', money(replayed.hedgedDrawdown)],
+    ['LP position endpoint loss', money(replayed.unhedgedLoss)], ['Hedged endpoint loss', replayed.hedgedLoss === null ? 'Unavailable after breach' : money(replayed.hedgedLoss)],
+  ])
+  draw(replayed)
+}
+
+function setLayout(layout) {
+  const layouts = {
+    result: ['starting', 'controls', 'answer', 'scenarios', 'history'],
+    calculator: ['starting', 'controls', 'answer', 'scenarios', 'history'],
+    replay: ['starting', 'controls', 'history', 'answer', 'scenarios'],
+  }
+  for (const id of layouts[layout]) report.append(el(id))
+  report.dataset.layout = layout
+  for (const button of document.querySelectorAll('button[data-layout]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.layout === layout))
+  }
+  render()
+}
+form.addEventListener('input', () => { illustrativeReplay = false; render() })
+form.addEventListener('submit', (event) => event.preventDefault())
+for (const button of document.querySelectorAll('[data-case]')) {
+  button.addEventListener('click', () => {
+    for (const [name, value] of Object.entries(cases[button.dataset.case])) form.elements[name].value = value
+    illustrativeReplay = button.dataset.case === 'breach'
+    render()
+  })
+}
+for (const button of document.querySelectorAll('button[data-layout]')) {
+  button.addEventListener('click', () => {
+    const url = new URL(location.href)
+    url.searchParams.set('variant', button.dataset.layout)
+    if (location.protocol !== 'file:') history.replaceState(null, '', url.href)
+    setLayout(button.dataset.layout)
+  })
+}
+window.addEventListener('resize', render)
+const requestedLayout = new URLSearchParams(location.search).get('variant')
+setLayout(['calculator', 'replay'].includes(requestedLayout) ? requestedLayout : 'result')
+</script>
+</body>
+</html>

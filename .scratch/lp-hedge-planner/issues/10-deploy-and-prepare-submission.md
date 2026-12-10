@@ -1,0 +1,13 @@
+# 10: Deploy the planner and prepare the submission
+
+**What to build:** Publish the read-only Calculator and prepare the hackathon write-up for the 15 December 2026 23:59 UTC deadline.
+
+**Blocked by:** 02, 07.
+
+**Status:** ready-for-agent
+
+- [ ] A visitor can open the real recorded example from the deployed URL, change the inputs and inspect the latest-week replay.
+- [ ] The deployed server holds the private RPC URL and CoinGecko credential. The public report identifies recorded inputs and data limitations.
+- [ ] The submission write-up includes the deployed URL and walks a judge through the example, the sizing result and replay.
+- [ ] If the deadline requires a cut, defer the 90-day presets (08) first and saved-report reopening (09) second.
+- [ ] Show the real outcome of the eligible recorded window. A demo breach is optional.

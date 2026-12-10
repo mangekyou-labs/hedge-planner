@@ -1,0 +1,820 @@
+{
+  "venue": {
+    "openBps": 6,
+    "closeBps": 6,
+    "scalar": 3750000000000000,
+    "maxLev": 500,
+    "apr": 0.04491054705564572,
+    "feeCap": 100,
+    "exponent": 1.25,
+    "factor": 1,
+    "threshold": 1000000,
+    "imbalance": 12371.768177
+  },
+  "totals": {
+    "marked": {
+      "zero": 75,
+      "feasible": 62,
+      "budget": 66,
+      "upside": 22
+    },
+    "literal": {
+      "zero": 75,
+      "feasible": 84,
+      "budget": 66,
+      "upside": 0
+    }
+  },
+  "byCapRate": [
+    {
+      "rate": 0.01,
+      "zero": 15,
+      "feasible": 2,
+      "budget": 18,
+      "upside": 10
+    },
+    {
+      "rate": 0.025,
+      "zero": 15,
+      "feasible": 6,
+      "budget": 12,
+      "upside": 12
+    },
+    {
+      "rate": 0.05,
+      "zero": 15,
+      "feasible": 18,
+      "budget": 12,
+      "upside": 0
+    },
+    {
+      "rate": 0.1,
+      "zero": 15,
+      "feasible": 18,
+      "budget": 12,
+      "upside": 0
+    },
+    {
+      "rate": 0.2,
+      "zero": 15,
+      "feasible": 18,
+      "budget": 12,
+      "upside": 0
+    }
+  ],
+  "byValue": [
+    {
+      "value": 500,
+      "zero": 25,
+      "feasible": 20,
+      "budget": 26,
+      "upside": 4
+    },
+    {
+      "value": 2000,
+      "zero": 25,
+      "feasible": 21,
+      "budget": 20,
+      "upside": 9
+    },
+    {
+      "value": 5000,
+      "zero": 25,
+      "feasible": 21,
+      "budget": 20,
+      "upside": 9
+    }
+  ],
+  "minimumRetailSizeAfterOpenFee": [
+    {
+      "size": 11,
+      "fees": {
+        "openBase": 0.0066,
+        "closeBase": 0.0066,
+        "linear": 0.0011,
+        "additiveOpen": 0,
+        "additiveClose": 0
+      },
+      "opening": 0.0077,
+      "deposit": 10,
+      "collateral": 9.9923,
+      "leverage": 1.1008476526925732
+    },
+    {
+      "size": 12,
+      "fees": {
+        "openBase": 0.0072,
+        "closeBase": 0.0072,
+        "linear": 0.0012,
+        "additiveOpen": 0,
+        "additiveClose": 0
+      },
+      "opening": 0.0084,
+      "deposit": 10.909090909090908,
+      "collateral": 10.900690909090908,
+      "leverage": 1.1008476526925735
+    }
+  ],
+  "declineWithTightCap": [
+    {
+      "width": 0.02,
+      "startingBalances": {
+        "sol": 16.605437944089882,
+        "usdc": 1009.950745117907,
+        "value": 2000
+      },
+      "report": {
+        "plan": {
+          "size": 959,
+          "fees": {
+            "openBase": 0.5754,
+            "closeBase": 0.5754,
+            "linear": 0.0959,
+            "additiveOpen": 0,
+            "additiveClose": 0
+          },
+          "opening": 0.6713,
+          "deposit": 100,
+          "collateral": 99.3287,
+          "leverage": 9.654812758044754
+        },
+        "loss": 97.04037199623235,
+        "exposure": 990,
+        "bestAtEntry": {
+          "plan": {
+            "size": 990,
+            "fees": {
+              "openBase": 0.594,
+              "closeBase": 0.594,
+              "linear": 0.099,
+              "additiveOpen": 0,
+              "additiveClose": 0
+            },
+            "opening": 0.693,
+            "deposit": 100,
+            "collateral": 99.307,
+            "leverage": 9.969085764346923
+          },
+          "loss": 94.0104722392764
+        },
+        "gap": 27.040371996232352,
+        "status": "budget"
+      },
+      "scenarios": [
+        {
+          "price": 53.659790991,
+          "unhedged": 1809.2282129418074,
+          "hedged": 1902.9596280037676,
+          "pnl": 95.9,
+          "borrow": 0.8259849380398623,
+          "loss": 97.04037199623235,
+          "nakedLoss": 190.77178705819256,
+          "breach": false
+        },
+        {
+          "price": 59.62198999,
+          "unhedged": 2000,
+          "hedged": 1997.8314150619601,
+          "pnl": 0,
+          "borrow": 0.8259849380398623,
+          "loss": 2.168584938039885,
+          "nakedLoss": 0,
+          "breach": false
+        },
+        {
+          "price": 65.58418898900001,
+          "unhedged": 2009.8514790082472,
+          "hedged": 1911.7828940702072,
+          "pnl": -95.9,
+          "borrow": 0.8259849380398623,
+          "loss": 88.21710592979275,
+          "nakedLoss": -9.851479008247225,
+          "breach": false
+        }
+      ]
+    },
+    {
+      "width": 0.1,
+      "startingBalances": {
+        "sol": 15.953157815238132,
+        "usdc": 1048.840984430982,
+        "value": 2000.0000000000002
+      },
+      "report": {
+        "plan": {
+          "size": 808,
+          "fees": {
+            "openBase": 0.4848,
+            "closeBase": 0.4848,
+            "linear": 0.0808,
+            "additiveOpen": 0,
+            "additiveClose": 0
+          },
+          "opening": 0.5656,
+          "deposit": 100,
+          "collateral": 99.4344,
+          "leverage": 8.125960432204549
+        },
+        "loss": 69.96609066282304,
+        "exposure": 951,
+        "status": "feasible"
+      },
+      "scenarios": [
+        {
+          "price": 53.659790991,
+          "unhedged": 1851.0610382526474,
+          "hedged": 1930.0339093371772,
+          "pnl": 80.80000000000001,
+          "borrow": 0.6959289154704991,
+          "loss": 69.96609066282304,
+          "nakedLoss": 148.93896174735278,
+          "breach": false
+        },
+        {
+          "price": 59.62198999,
+          "unhedged": 2000.0000000000002,
+          "hedged": 1998.17287108453,
+          "pnl": 0,
+          "borrow": 0.6959289154704991,
+          "loss": 1.8271289154702117,
+          "nakedLoss": 0,
+          "breach": false
+        },
+        {
+          "price": 65.58418898900001,
+          "unhedged": 2046.424975976579,
+          "hedged": 1963.7978470611088,
+          "pnl": -80.80000000000001,
+          "borrow": 0.6959289154704991,
+          "loss": 36.20215293889146,
+          "nakedLoss": -46.42497597657871,
+          "breach": false
+        }
+      ]
+    },
+    {
+      "width": 0.25,
+      "startingBalances": {
+        "sol": 14.783733820669816,
+        "usdc": 1118.5643701292,
+        "value": 2000.0000000000002
+      },
+      "report": {
+        "plan": {
+          "size": 411,
+          "fees": {
+            "openBase": 0.2466,
+            "closeBase": 0.2466,
+            "linear": 0.0411,
+            "additiveOpen": 0,
+            "additiveClose": 0
+          },
+          "opening": 0.2877,
+          "deposit": 100,
+          "collateral": 99.7123,
+          "leverage": 4.121858587155246
+        },
+        "loss": 69.95945141050925,
+        "exposure": 881,
+        "status": "feasible"
+      },
+      "scenarios": [
+        {
+          "price": 53.659790991,
+          "unhedged": 1889.8699421343654,
+          "hedged": 1930.040548589491,
+          "pnl": 41.1,
+          "borrow": 0.35399354487422663,
+          "loss": 69.95945141050925,
+          "nakedLoss": 110.13005786563485,
+          "breach": false
+        },
+        {
+          "price": 59.62198999,
+          "unhedged": 2000.0000000000002,
+          "hedged": 1999.070606455126,
+          "pnl": 0,
+          "borrow": 0.35399354487422663,
+          "loss": 0.9293935448743014,
+          "nakedLoss": 0,
+          "breach": false
+        },
+        {
+          "price": 65.58418898900001,
+          "unhedged": 2068.2535236226186,
+          "hedged": 2026.2241300777443,
+          "pnl": -41.1,
+          "borrow": 0.35399354487422663,
+          "loss": -26.22413007774412,
+          "nakedLoss": -68.25352362261833,
+          "breach": false
+        }
+      ]
+    }
+  ],
+  "minimumDepositPerUnitFor10Pct7Days": 0.10426129816271101,
+  "replay": [
+    {
+      "cap": 25,
+      "plan": {
+        "size": 650,
+        "fees": {
+          "openBase": 0.39,
+          "closeBase": 0.39,
+          "linear": 0.065,
+          "additiveOpen": 0,
+          "additiveClose": 0
+        },
+        "opening": 0.455,
+        "deposit": 25,
+        "collateral": 24.545,
+        "leverage": 26.4819718883683
+      },
+      "surviveUpside": false,
+      "high": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": {
+          "time": 1796312040,
+          "price": 62.09320070353407,
+          "effectiveCollateral": -2.8710111478428617
+        },
+        "extra": 29.151707005804298,
+        "maximumRequired": 54.1517070058043,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 26.830990093503488,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": null
+      },
+      "close": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": {
+          "time": 1796313540,
+          "price": 61.94196934784013,
+          "effectiveCollateral": -1.2236727078668863
+        },
+        "extra": 27.81431242971371,
+        "maximumRequired": 52.81431242971371,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 26.830990093503488,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": null
+      }
+    },
+    {
+      "cap": 40,
+      "plan": {
+        "size": 650,
+        "fees": {
+          "openBase": 0.39,
+          "closeBase": 0.39,
+          "linear": 0.065,
+          "additiveOpen": 0,
+          "additiveClose": 0
+        },
+        "opening": 0.455,
+        "deposit": 40,
+        "collateral": 39.545,
+        "leverage": 16.436970539891263
+      },
+      "surviveUpside": false,
+      "high": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": {
+          "time": 1796332800,
+          "price": 63.37837638621351,
+          "effectiveCollateral": -1.9012362604863184
+        },
+        "extra": 14.151707005804298,
+        "maximumRequired": 54.1517070058043,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 26.830990093503488,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": null
+      },
+      "close": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": {
+          "time": 1796332800,
+          "price": 63.155034679243954,
+          "effectiveCollateral": 0.5336390188285904
+        },
+        "extra": 12.81431242971371,
+        "maximumRequired": 52.81431242971371,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 26.830990093503488,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": null
+      }
+    },
+    {
+      "cap": 50,
+      "plan": {
+        "size": 650,
+        "fees": {
+          "openBase": 0.39,
+          "closeBase": 0.39,
+          "linear": 0.065,
+          "additiveOpen": 0,
+          "additiveClose": 0
+        },
+        "opening": 0.455,
+        "deposit": 50,
+        "collateral": 49.545,
+        "leverage": 13.11938641638914
+      },
+      "surviveUpside": false,
+      "high": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": {
+          "time": 1796336220,
+          "price": 64.00946417204752,
+          "effectiveCollateral": 1.2154676407314569
+        },
+        "extra": 4.1517070058042975,
+        "maximumRequired": 54.1517070058043,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 26.830990093503488,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": null
+      },
+      "close": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": {
+          "time": 1796336820,
+          "price": 64.0612799706238,
+          "effectiveCollateral": 0.6500154783779977
+        },
+        "extra": 2.814312429713709,
+        "maximumRequired": 52.81431242971371,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 26.830990093503488,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": null
+      }
+    },
+    {
+      "cap": 52.9,
+      "plan": {
+        "size": 650,
+        "fees": {
+          "openBase": 0.39,
+          "closeBase": 0.39,
+          "linear": 0.065,
+          "additiveOpen": 0,
+          "additiveClose": 0
+        },
+        "opening": 0.455,
+        "deposit": 52.9,
+        "collateral": 52.445,
+        "leverage": 12.393936504909906
+      },
+      "surviveUpside": false,
+      "high": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": {
+          "time": 1796337000,
+          "price": 64.38246416858219,
+          "effectiveCollateral": 0.0482929941957011
+        },
+        "extra": 1.251707005804299,
+        "maximumRequired": 54.1517070058043,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 26.830990093503488,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": null
+      },
+      "close": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": null,
+        "extra": 0,
+        "maximumRequired": 52.81431242971371,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 236.28677518448626,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": 74.49939831434222
+      }
+    },
+    {
+      "cap": 68,
+      "plan": {
+        "size": 650,
+        "fees": {
+          "openBase": 0.39,
+          "closeBase": 0.39,
+          "linear": 0.065,
+          "additiveOpen": 0,
+          "additiveClose": 0
+        },
+        "opening": 0.455,
+        "deposit": 68,
+        "collateral": 67.545,
+        "leverage": 9.623214153527277
+      },
+      "surviveUpside": true,
+      "high": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": null,
+        "extra": 0,
+        "maximumRequired": 54.1517070058043,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 236.28677518448626,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": 74.49939831434222
+      },
+      "close": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": null,
+        "extra": 0,
+        "maximumRequired": 52.81431242971371,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 236.28677518448626,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": 74.49939831434222
+      }
+    },
+    {
+      "cap": 100,
+      "plan": {
+        "size": 650,
+        "fees": {
+          "openBase": 0.39,
+          "closeBase": 0.39,
+          "linear": 0.065,
+          "additiveOpen": 0,
+          "additiveClose": 0
+        },
+        "opening": 0.455,
+        "deposit": 100,
+        "collateral": 99.545,
+        "leverage": 6.5297101813250285
+      },
+      "surviveUpside": true,
+      "high": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": null,
+        "extra": 0,
+        "maximumRequired": 54.1517070058043,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 236.28677518448626,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": 74.49939831434222
+      },
+      "close": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": null,
+        "extra": 0,
+        "maximumRequired": 52.81431242971371,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 236.28677518448626,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": 74.49939831434222
+      }
+    },
+    {
+      "cap": 250,
+      "plan": {
+        "size": 650,
+        "fees": {
+          "openBase": 0.39,
+          "closeBase": 0.39,
+          "linear": 0.065,
+          "additiveOpen": 0,
+          "additiveClose": 0
+        },
+        "opening": 0.455,
+        "deposit": 250,
+        "collateral": 249.545,
+        "leverage": 2.604740627942856
+      },
+      "surviveUpside": true,
+      "high": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": null,
+        "extra": 0,
+        "maximumRequired": 54.1517070058043,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 236.28677518448626,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": 74.49939831434222
+      },
+      "close": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": null,
+        "extra": 0,
+        "maximumRequired": 52.81431242971371,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 236.28677518448626,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": 74.49939831434222
+      }
+    },
+    {
+      "cap": 1000,
+      "plan": {
+        "size": 650,
+        "fees": {
+          "openBase": 0.39,
+          "closeBase": 0.39,
+          "linear": 0.065,
+          "additiveOpen": 0,
+          "additiveClose": 0
+        },
+        "opening": 0.455,
+        "deposit": 590.9090909090909,
+        "collateral": 590.4540909090908,
+        "leverage": 1.1008476526925735
+      },
+      "surviveUpside": true,
+      "high": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": null,
+        "extra": 0,
+        "maximumRequired": 54.1517070058043,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 236.28677518448626,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": 74.49939831434222
+      },
+      "close": {
+        "start": 1796290680,
+        "end": 1796895480,
+        "quality": {
+          "observed": 10080,
+          "expected": 10080,
+          "fraction": 1,
+          "gapSeconds": 0,
+          "usable": true
+        },
+        "breach": null,
+        "extra": 0,
+        "maximumRequired": 52.81431242971371,
+        "achievable": true,
+        "unhedgedDrawdown": 409.1594416219623,
+        "hedgedDrawdown": 236.28677518448626,
+        "unhedgedLoss": 132.81129243234568,
+        "hedgedLoss": 74.49939831434222
+      }
+    }
+  ],
+  "presetsInRecordedWeekOnly": {
+    "rally": {
+      "start": 1796290680,
+      "end": 1796895480,
+      "move": -0.09197190449810044,
+      "quality": {
+        "observed": 10080,
+        "expected": 10080,
+        "fraction": 1,
+        "gapSeconds": 0,
+        "usable": true
+      }
+    },
+    "decline": {
+      "start": 1796290680,
+      "end": 1796895480,
+      "move": -0.09197190449810044,
+      "quality": {
+        "observed": 10080,
+        "expected": 10080,
+        "fraction": 1,
+        "gapSeconds": 0,
+        "usable": true
+      }
+    }
+  }
+}
