@@ -64,9 +64,14 @@ export function decodeLpPosition(accounts) {
       lowerPrice, upperPrice, currentPrice, rangeStatus,
       ...inventoryAtSqrt(liquidity, sqrtLower, sqrtUpper, sqrtPrice),
     },
+    rangeBoundaries: {
+      lower: { price: lowerPrice, ...inventoryAtSqrt(liquidity, sqrtLower, sqrtUpper, sqrtLower) },
+      upper: { price: upperPrice, ...inventoryAtSqrt(liquidity, sqrtLower, sqrtUpper, sqrtUpper) },
+    },
     position, pool, poolAddress, liquidity, lowerTick, upperTick, currentTick, tickSpacing,
     inventoryAtPrice(price) {
-      return inventoryAtSqrt(liquidity, sqrtLower, sqrtUpper, BigInt(Math.round(Math.sqrt(price / 1000) * Number(Q64))))
+      const sqrtPriceAtEndpoint = BigInt(Math.round(Math.sqrt(price / 1000) * Number(Q64)))
+      return inventoryAtSqrt(liquidity, sqrtLower, sqrtUpper, sqrtPriceAtEndpoint, price)
     },
   }
 }
@@ -75,13 +80,13 @@ function priceFromSqrt(sqrtPrice) {
   return (Number(sqrtPrice) / Number(Q64)) ** 2 * 1000
 }
 
-function inventoryAtSqrt(liquidity, lower, upper, sqrtPrice) {
+function inventoryAtSqrt(liquidity, lower, upper, sqrtPrice, price = priceFromSqrt(sqrtPrice)) {
   const clamped = sqrtPrice < lower ? lower : sqrtPrice > upper ? upper : sqrtPrice
   const lamports = liquidity * (upper - clamped) * Q64 / (clamped * upper)
   const microUsdc = liquidity * (clamped - lower) / Q64
   const solBalance = Number(lamports) / 1e9
   const usdcBalance = Number(microUsdc) / 1e6
-  const solExposureUsdc = solBalance * priceFromSqrt(sqrtPrice)
+  const solExposureUsdc = solBalance * price
   return {
     solBalance, usdcBalance, solExposure: solBalance, solExposureUsdc,
     valueUsdc: solExposureUsdc + usdcBalance,

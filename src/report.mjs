@@ -1,6 +1,7 @@
 import { requireValid } from './accounts.mjs'
 import { decodeLpPosition } from './lp-position.mjs'
 import { quoteUncollectedFees } from './uncollected-fees.mjs'
+import { resolveScenarioParameters, modelUnhedged } from './scenarios.mjs'
 
 export function buildReport(recordedInputs, parameters = {}) {
   requireValid(recordedInputs?.schemaVersion === 1, 'INVALID_SCHEMA', 'Recorded inputs must use schema version 1.')
@@ -13,10 +14,12 @@ export function buildReport(recordedInputs, parameters = {}) {
     'INVALID_CAPTURE', 'Recorded inputs must include a slot, block time and fetch time.',
   )
   const lp = decodeLpPosition(accounts ?? {})
+  const scenarioParameters = resolveScenarioParameters(parameters, lp.startingPoint.valueUsdc)
   const lagSeconds = Math.abs(fetchedAtMs / 1000 - blockTime)
   return {
     startingPoint: { ...lp.startingPoint, uncollectedFees: quoteUncollectedFees(lp, accounts) },
-    parameters: { ...parameters },
+    parameters: scenarioParameters,
+    unhedged: modelUnhedged(lp, scenarioParameters),
     source: {
       slot, blockTime, fetchedAt,
       freshnessAtCapture: lagSeconds >= 60 ? 'stale' : 'fresh',
