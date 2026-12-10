@@ -178,7 +178,7 @@ function getHistory(pool, apiKey, resolutionSeconds, now) {
     const series = await fetchPoolCandleSeries({
       pool, apiKey, resolutionSeconds, startTime: endTime - HISTORY_SECONDS, endTime, signal, beforePage,
     })
-    entry.expiresAt = Date.now() + HISTORY_TTL_MS
+    entry.expiresAt = now + HISTORY_TTL_MS
     entry.series = series
     return entry
   })().catch((error) => {
@@ -195,9 +195,11 @@ function getHistory(pool, apiKey, resolutionSeconds, now) {
 
 export async function fetchCandlePresets({ pool, horizonDays, apiKey, now = Date.now() }) {
   let reason
+  let expiresAt = Infinity
   for (const resolution of CANDLE_RESOLUTIONS) {
-    const { series, expiresAt } = await getHistory(pool, apiKey, resolution, now)
-    const ranked = rankCandleWindows(series, pool, horizonDays * DAY_SECONDS)
+    const history = await getHistory(pool, apiKey, resolution, now)
+    expiresAt = Math.min(expiresAt, history.expiresAt)
+    const ranked = rankCandleWindows(history.series, pool, horizonDays * DAY_SECONDS)
     if (ranked.rally) {
       const summary = ({ window, startTime, endTime, resolutionSeconds, historicalReturn }) => ({
         window, startTime, endTime, resolutionSeconds, historicalReturn,
@@ -206,7 +208,7 @@ export async function fetchCandlePresets({ pool, horizonDays, apiKey, now = Date
     }
     reason = ranked.reason
   }
-  return { presets: [], reason }
+  return { presets: [], reason, expiresAt }
 }
 
 export async function fetchPresetCandleWindow({ pool, window, startTime, endTime, resolutionSeconds, apiKey }) {

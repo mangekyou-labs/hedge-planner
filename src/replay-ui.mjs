@@ -198,6 +198,22 @@ export function renderReplay(replay, sizeUsd, retry) {
   byId('replay-panel').hidden = false
 }
 
+function validPresetResponse(body, horizonDays) {
+  const now = Date.now()
+  if (!Array.isArray(body?.presets) || !Number.isFinite(body.expiresAt)
+      || body.expiresAt <= now || body.expiresAt > now + DAY_SECONDS * 1000) return false
+  if (!body.presets.length) return typeof body.reason === 'string'
+  return body.presets.length === 2
+    && new Set(body.presets.map((item) => item?.window)).size === 2
+    && body.presets.every((item) => ['rally', 'decline'].includes(item?.window)
+      && CANDLE_RESOLUTIONS.includes(item.resolutionSeconds)
+      && Number.isSafeInteger(item.startTime) && Number.isSafeInteger(item.endTime)
+      && item.startTime >= now / 1000 - 91 * DAY_SECONDS - item.resolutionSeconds
+      && item.startTime % item.resolutionSeconds === 0
+      && item.endTime <= now / 1000 && item.endTime - item.startTime === horizonDays * DAY_SECONDS
+      && Number.isFinite(item.historicalReturn))
+}
+
 export function openReplay(recording, sourceKind, buildReport, selectWindow) {
   const scope = new AbortController()
   const requests = new Map()
@@ -211,13 +227,23 @@ export function openReplay(recording, sourceKind, buildReport, selectWindow) {
   const recordedWindow = (window, horizonDays) =>
     selectCandleWindow(recording.candles, pool, window, horizonDays)
 
+  const storageKey = (horizonDays) => `lp-hedge-planner:replay-presets:v1:${pool}:${horizonDays}`
+
   function presetRequest(horizonDays) {
+    if (!canFind) return undefined
     const request = presetRequests.get(horizonDays)
-    if (request?.expiresAt <= Date.now()) {
-      presetRequests.delete(horizonDays)
-      return undefined
+    if (request && !(request.expiresAt <= Date.now())) return request
+    presetRequests.delete(horizonDays)
+    try {
+      const stored = JSON.parse(localStorage.getItem(storageKey(horizonDays)))
+      if (validPresetResponse(stored, horizonDays)) {
+        presetRequests.set(horizonDays, stored)
+        return stored
+      }
+      if (stored) localStorage.removeItem(storageKey(horizonDays))
+    } catch {
+      // Storage may be disabled. This report can still use server-provided presets.
     }
-    return request
   }
 
   function findPresets(horizonDays) {
@@ -227,15 +253,15 @@ export function openReplay(recording, sourceKind, buildReport, selectWindow) {
     render(currentReport)
     const query = new URLSearchParams({ pool, horizonDays, window: 'presets' })
     loadPrices(query, scope.signal, 190_000).then((body) => {
-      if (!Array.isArray(body?.presets) || (body.presets.length && !Number.isFinite(body.expiresAt))
-          || body.presets.some((item) => !['rally', 'decline'].includes(item?.window)
-            || !CANDLE_RESOLUTIONS.includes(item.resolutionSeconds)
-            || !Number.isSafeInteger(item.startTime) || !Number.isSafeInteger(item.endTime)
-            || item.endTime - item.startTime !== horizonDays * DAY_SECONDS
-            || !Number.isFinite(item.historicalReturn))) {
+      if (!validPresetResponse(body, horizonDays)) {
         throw new Error('The server returned invalid replay presets.')
       }
       Object.assign(request, body, { pending: false })
+      try {
+        localStorage.setItem(storageKey(horizonDays), JSON.stringify(body))
+      } catch {
+        // Keep the presets available while this report is open.
+      }
     }).catch((error) => {
       Object.assign(request, { pending: false, reason: error.message })
     }).finally(() => {
@@ -261,7 +287,7 @@ export function openReplay(recording, sourceKind, buildReport, selectWindow) {
             .filter(Boolean).join(' · ')
         : ''
     }
-    find.hidden = !canFind || Boolean(request?.presets?.length)
+    find.hidden = !canFind || Boolean(request?.presets)
     find.disabled = Boolean(request?.pending)
     put('replay-preset-status', request?.pending
       ? 'Searching up to 90 days of this Whirlpool’s prices…'
