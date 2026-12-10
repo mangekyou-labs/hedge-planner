@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f6f9">
+    <title>LP Hedge Planner</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script type="importmap">
+      { "imports": { "#whirlpools-core": "./src/browser-core.mjs" } }
+    </script>
+    <script type="module" src="./src/app.mjs"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="page masthead-inner">
+        <a class="product" href="./"><span class="product-mark" aria-hidden="true"></span>LP Hedge Planner</a>
+        <span class="read-only">Read-only calculator</span>
+      </div>
+    </header>
+    <main class="page">
+      <div class="intro">
+        <div>
+          <h1>SOL/USDC hedge calculator</h1>
+          <p>Start with a recorded Orca LP position on Solana mainnet.</p>
+        </div>
+        <button id="open-example" type="button">Open example</button>
+      </div>
+      <p id="example-status" class="message" role="status"></p>
+      <section id="starting-point" class="surface" aria-labelledby="starting-title" hidden>
+        <div class="surface-heading">
+          <div>
+            <h2 id="starting-title" tabindex="-1">Starting point</h2>
+            <p>Orca Whirlpool · SOL/USDC</p>
+          </div>
+          <span class="range-status" id="range-status"></span>
+        </div>
+        <div class="overview">
+          <dl class="lp-value">
+            <dt>LP position value</dt>
+            <dd><span id="position-value"></span> <span class="unit">USDC</span></dd>
+          </dl>
+          <dl class="range">
+            <div class="range-current">
+              <dt>Current SOL price</dt>
+              <dd><span id="current-price"></span> <span class="unit">USDC</span></dd>
+            </div>
+            <div class="price-track" aria-hidden="true"><span id="price-marker"></span></div>
+            <div class="range-bounds">
+              <div><dt>Lower bound</dt><dd id="lower-price"></dd></div>
+              <div><dt>Upper bound</dt><dd id="upper-price"></dd></div>
+            </div>
+          </dl>
+        </div>
+        <dl class="balances">
+          <div><dt>SOL balance</dt><dd id="sol-balance"></dd></div>
+          <div><dt>USDC balance</dt><dd id="usdc-balance"></dd></div>
+          <div><dt>Current SOL exposure</dt><dd id="sol-exposure"></dd><dd id="sol-exposure-value" class="secondary"></dd></div>
+          <div><dt>Uncollected fees</dt><dd id="fees"></dd><dd class="secondary">Not used in sizing</dd></div>
+        </dl>
+        <details class="sources">
+          <summary>Recording and sources <span id="capture-summary"></span></summary>
+          <dl class="capture">
+            <div><dt>Solana mainnet slot</dt><dd id="slot"></dd></div>
+            <div><dt>Block time</dt><dd id="block-time"></dd></div>
+            <div><dt>Recorded at</dt><dd id="fetched-at"></dd></div>
+            <div><dt>Freshness at capture</dt><dd id="capture-freshness"></dd></div>
+          </dl>
+          <ul id="account-links" class="account-links"></ul>
+          <a href="./fixtures/recorded-example.json" download>Download raw snapshot</a>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>

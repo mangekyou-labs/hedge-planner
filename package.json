@@ -1,0 +1,17 @@
+{
+  "name": "lp-hedge-planner",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "imports": {
+    "#whirlpools-core": "@orca-so/whirlpools-core"
+  },
+  "dependencies": {
+    "@orca-so/whirlpools-core": "3.1.0"
+  }
+}

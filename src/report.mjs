@@ -1,0 +1,28 @@
+import { requireValid } from './accounts.mjs'
+import { decodeLpPosition } from './lp-position.mjs'
+import { quoteUncollectedFees } from './uncollected-fees.mjs'
+
+export function buildReport(recordedInputs, parameters = {}) {
+  requireValid(recordedInputs?.schemaVersion === 1, 'INVALID_SCHEMA', 'Recorded inputs must use schema version 1.')
+  const { accounts, slot, blockTime, fetchedAt } = recordedInputs
+  const fetchedAtMs = Date.parse(fetchedAt)
+  requireValid(
+    Number.isSafeInteger(slot) && slot > 0
+      && Number.isSafeInteger(blockTime) && blockTime > 0
+      && Number.isFinite(fetchedAtMs) && Number.isFinite(new Date(blockTime * 1000).getTime()),
+    'INVALID_CAPTURE', 'Recorded inputs must include a slot, block time and fetch time.',
+  )
+  const lp = decodeLpPosition(accounts ?? {})
+  const lagSeconds = Math.abs(fetchedAtMs / 1000 - blockTime)
+  return {
+    startingPoint: { ...lp.startingPoint, uncollectedFees: quoteUncollectedFees(lp, accounts) },
+    parameters: { ...parameters },
+    source: {
+      slot, blockTime, fetchedAt,
+      freshnessAtCapture: lagSeconds >= 60 ? 'stale' : 'fresh',
+      lagSeconds,
+      accounts: Object.fromEntries(Object.entries(accounts).filter(([, account]) => account)
+        .map(([name, account]) => [name, account.address])),
+    },
+  }
+}
