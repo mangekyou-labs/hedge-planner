@@ -30,8 +30,10 @@
         <div class="position-actions">
           <input id="position-address" name="address" type="text" maxlength="80" autocomplete="off"
             autocapitalize="off" spellcheck="false" required aria-describedby="example-status">
-          <button id="open-live" type="submit">Open live position</button>
-          <button id="open-example" class="secondary-button" type="button">Open example</button>
+          <button id="open-live" type="submit" disabled>Open live position</button>
+          <button id="open-example" class="secondary-button" type="button" disabled>Open example</button>
+          <button id="open-saved-report" class="secondary-button" type="button" disabled>Open saved report</button>
+          <input id="saved-report-file" type="file" accept="application/json,.json" aria-label="Saved report file" hidden>
         </div>
       </form>
       <p id="example-status" class="message" role="status"></p>
@@ -40,9 +42,11 @@
           <div>
             <h2 id="starting-title" tabindex="-1">Starting point</h2>
             <p>Orca Whirlpool · SOL/USDC</p>
+            <p id="recording-age" class="secondary" hidden></p>
           </div>
           <div class="position-actions">
             <span class="range-status" id="range-status"></span>
+            <button id="save-report" class="secondary-button" type="button" disabled>Save report</button>
             <button id="refresh-position" class="secondary-button" type="button">Refresh from chain</button>
           </div>
         </div>
