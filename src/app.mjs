@@ -16,6 +16,7 @@ const addressInput = byId('position-address')
 let activeSession
 let activeParameters
 let downloadUrl
+const offlineCalculator = prepareOfflineCalculator()
 
 const rangeLabels = { below: 'Below range', 'in-range': 'In range', above: 'Above range' }
 const accountLabels = {
@@ -61,10 +62,13 @@ reportFile.addEventListener('change', () => {
 
 setOpening(false)
 
-saveButton.addEventListener('click', () => {
+saveButton.addEventListener('click', async () => {
   if (!activeSession || !activeParameters) return
   const { recording, captureKind } = activeSession
   const contents = writeSavedReport(recording, activeParameters, captureKind)
+  put('save-status', 'Preparing download…')
+  const cached = await offlineCalculator
+  put('save-status', cached ? '' : 'Open the Calculator before going offline to reopen this file on this browser.')
   const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
@@ -72,6 +76,32 @@ saveButton.addEventListener('click', () => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 })
+
+async function prepareOfflineCalculator() {
+  if (!navigator.serviceWorker) return false
+  try {
+    const registration = await navigator.serviceWorker.register(new URL('../sw.js', import.meta.url))
+    if (registration.active) return true
+    const worker = registration.installing ?? registration.waiting
+    if (!worker) return false
+    return await new Promise((resolve) => {
+      const timeout = setTimeout(() => finish(false), 8000)
+      function finish(available) {
+        clearTimeout(timeout)
+        worker.removeEventListener('statechange', check)
+        resolve(available)
+      }
+      function check() {
+        if (worker.state === 'activating' || worker.state === 'activated') finish(true)
+        else if (worker.state === 'redundant') finish(false)
+      }
+      worker.addEventListener('statechange', check)
+      check()
+    })
+  } catch {
+    return false
+  }
+}
 
 function setOpening(opening) {
   for (const button of [exampleButton, liveButton, refreshButton, openFileButton, reportFile]) {
@@ -161,6 +191,7 @@ async function loadLivePosition(address) {
 }
 
 function renderReport(report, recording, sourceKind, captureKind = sourceKind) {
+  put('save-status', '')
   const { startingPoint, source } = report
   activeSession = { recording, sourceKind, captureKind }
 
