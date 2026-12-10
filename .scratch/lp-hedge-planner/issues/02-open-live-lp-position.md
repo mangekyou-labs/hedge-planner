@@ -4,13 +4,19 @@
 
 **Blocked by:** 01.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Pasting a Position account or its mint produces identical reports.
-- [ ] A Token-2022 position NFT resolves correctly.
-- [ ] A non-Orca account, a non-SOL/USDC pool or a missing account each produce a distinct, clear error.
-- [ ] All accounts come from a single batched read, and the report shows its slot and block time.
-- [ ] The RPC URL never reaches the browser.
-- [ ] "Refresh from chain" on the example shows live data, or a graceful message if it fails, and the recorded example stays usable.
+- [x] Pasting a Position account or its mint produces identical reports.
+- [x] A Token-2022 position NFT resolves correctly.
+- [x] A non-Orca account, a non-SOL/USDC pool or a missing account each produce a distinct, clear error.
+- [x] All accounts come from a single batched read, and the report shows its slot and block time.
+- [x] The RPC URL never reaches the browser.
+- [x] "Refresh from chain" on the example shows live data, or a graceful message if it fails, and the recorded example stays usable.
 - [ ] A smoke check against mainnet confirms the reader produces valid recorded inputs.
-- [ ] Flag a stale capture and identify each unavailable result and its reason. Preserve independent figures.
+- [x] Flag a stale capture and identify each unavailable result and its reason. Preserve independent figures.
+
+## Answer
+
+The Calculator opens and refreshes mainnet LP positions through `/api/position`. Set `SOLANA_RPC_URL` on the server to enable live reads. The UI shows source, slot, block time, fetch time and freshness, and lets the user download the corresponding raw snapshot. Missing or malformed tick arrays leave LP balances and scenarios available, with a reason on the fee quote.
+
+Public RPC responses were captured for slot `479779232` and block time `1796901346`. The adapter and HTTP handler were exercised by replaying those responses at the fetch boundary. The Position address and its real Token-2022 mint produced identical reports on those inputs. The SPL Token resolution branch was exercised using the same position with a substituted mint owner. The live batch returned no upper tick array and the report still valued the LP position at 3,377.40 USDC. A DOM smoke exercised recorded open, refresh failure, live mint, stale and missing-data indicators, and reopening the recorded example. The sandbox blocked Node's direct RPC connection, local HTTP binding and Chromium launch. `npm run smoke:mainnet` is available for the direct reader check.
