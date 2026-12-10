@@ -1,5 +1,5 @@
 import { requireValid } from './accounts.mjs'
-import { CANDLE_RESOLUTIONS, DAY_SECONDS } from './candles.mjs'
+import { CANDLE_RESOLUTIONS, DAY_SECONDS, MAX_REPLAY_FAILURE_LENGTH } from './candles.mjs'
 
 export const MAX_SAVED_REPORT_BYTES = 48 * 1024 * 1024
 const VERSION = 1
@@ -40,7 +40,12 @@ export function readSavedReport(contents) {
       && Object.keys(parameters).every((name) => PARAMETER_NAMES.includes(name) || name === 'replayWindow')
       && (parameters.replayWindow === undefined || windows.includes(parameters.replayWindow)),
     'INVALID_SAVED_REPORT', 'The saved report has invalid calculator inputs.')
-  const { candles } = recording
+  const { candles, replayFailure } = recording
+  requireValid(replayFailure === undefined || (isRecord(replayFailure) && windows.includes(replayFailure.window)
+      && Number.isInteger(replayFailure.horizonDays) && replayFailure.horizonDays >= 1 && replayFailure.horizonDays <= 30
+      && typeof replayFailure.reason === 'string' && replayFailure.reason.trim()
+      && replayFailure.reason.length <= MAX_REPLAY_FAILURE_LENGTH),
+    'INVALID_SAVED_REPORT', 'The saved report has invalid replay failure data.')
   requireValid(candles === undefined || (Array.isArray(candles) && candles.length <= 15 && candles.every(validSeries)),
     'INVALID_SAVED_REPORT', 'The saved report has invalid candle data.')
   return { recording, parameters, captureKind: saved.captureKind }

@@ -13,7 +13,7 @@ const fields = {
 
 let replayView
 
-export function openScenarioCalculator(recording, report, buildReport, sourceKind, onParametersChange) {
+export function openScenarioCalculator(recording, report, buildReport, sourceKind, onReportChange) {
   replayView?.close()
   const form = byId('scenario-inputs')
   const inputs = Object.values(fields).map(byId)
@@ -22,7 +22,7 @@ export function openScenarioCalculator(recording, report, buildReport, sourceKin
   replayView = openReplay(recording, sourceKind, buildReport, (window) => {
     enteredParameters = { ...enteredParameters, replayWindow: window }
     recalculate()
-  })
+  }, onReportChange)
 
   for (const input of inputs) {
     input.value = enteredParameters[input.name] ?? 0
@@ -37,7 +37,6 @@ export function openScenarioCalculator(recording, report, buildReport, sourceKin
   }
   renderScenarios(report)
   replayView.render(report)
-  onParametersChange(report.parameters)
   byId('scenario-calculator').hidden = false
 
   form.onsubmit = (event) => event.preventDefault()
@@ -60,7 +59,6 @@ export function openScenarioCalculator(recording, report, buildReport, sourceKin
       errorMessage.hidden = true
       renderScenarios(updated)
       replayView.render(updated)
-      onParametersChange(updated.parameters)
     } catch (error) {
       const input = fields[error.code] && byId(fields[error.code])
       if (input) {
@@ -72,8 +70,8 @@ export function openScenarioCalculator(recording, report, buildReport, sourceKin
       byId('sizing-result').hidden = true
       byId('scenario-results').hidden = true
       byId('hedge-details').hidden = true
+      byId('zero-hedge-entry').hidden = true
       replayView.render(null)
-      onParametersChange(null)
       byId('scenario-horizon-summary').textContent = ''
     }
   }
@@ -100,7 +98,7 @@ function renderScenarios({ parameters, unhedged, hedged, sizing }) {
     const mark = document.createElement('small')
     mark.textContent = `SOL at ${formatUsdc(outcome.price)}`
     const value = document.createElement('small')
-    value.textContent = `LP value ${formatUsdc(outcome.valueUsdc)}`
+    value.textContent = `LP position value ${formatUsdc(outcome.valueUsdc)}`
     alone.append(mark, value)
 
     const withHedge = document.createElement('td')

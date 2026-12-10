@@ -91,6 +91,11 @@ export function sizeHedge(venue, exposureUsdc, unhedged, { collateralCapUsdc, ho
 
   function unavailable(hedge) {
     const { reason } = hedge
+    if (collateralCapUsdc < INTERFACE_LIMITS.minCollateralUsdc) {
+      return summary(zero, unhedgedLoss, budget, {
+        status: 'unattainable', constraints: ['minimum-collateral'], reason,
+      })
+    }
     return { hedge, sizing: { status: 'unavailable', reason } }
   }
   if (!Number.isSafeInteger(limit)) {

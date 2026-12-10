@@ -1,17 +1,11 @@
 import { createSolanaRpc, getAddressEncoder, getProgramDerivedAddress, isAddress } from '@solana/kit'
-import { ORCA_PROGRAM, requireValid } from '../src/accounts.mjs'
+import { JUPITER_MARKET_ACCOUNTS, ORCA_PROGRAM, requireValid } from '../src/accounts.mjs'
 import { decodeLpPosition, decodePositionAccount } from '../src/lp-position.mjs'
 
 const TOKEN_PROGRAMS = new Set([
   'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
   'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb',
 ])
-const VENUE_ADDRESSES = {
-  jlpPool: '5BUwFW4nRbftYTDMbgxykoFWqWHPzahFSNAaaaJtVKsq',
-  solCustody: '7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz',
-  usdcCustody: 'G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa',
-  edgeOracle: 'FYq2BWQ1V5P1WFBqr3qB2Kb5yHVvSv7upzKodgQE5zXh',
-}
 const accountConfig = { encoding: 'base64', commitment: 'confirmed' }
 const addressEncoder = getAddressEncoder()
 
@@ -57,7 +51,7 @@ export async function readChainSnapshot(rpcUrl, identifier) {
   ])
   const addresses = Object.entries({
     position: positionAddress, whirlpool: lp.poolAddress, tickArrayLower, tickArrayUpper,
-    ...VENUE_ADDRESSES,
+    ...JUPITER_MARKET_ACCOUNTS,
   })
   // Both bounds can be in the same array.
   const uniqueAddresses = [...new Set(addresses.map(([, address]) => address))]

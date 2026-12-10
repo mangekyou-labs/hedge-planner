@@ -1,10 +1,6 @@
-import { discriminatorIs, readAccount, readAddress, readU128, requireValid, SOL_MINT, USDC_MINT } from './accounts.mjs'
+import { JUPITER_MARKET_ACCOUNTS, discriminatorIs, readAccount, readAddress, readU128, requireValid, SOL_MINT, USDC_MINT } from './accounts.mjs'
 
 const JUPITER_PROGRAM = 'PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu'
-const JLP_POOL = '5BUwFW4nRbftYTDMbgxykoFWqWHPzahFSNAaaaJtVKsq'
-const SOL_CUSTODY = '7xS2gz2bTp3fwCC7knJvUWTEU9Tycczu6VhJYKgi1wdz'
-const USDC_CUSTODY = 'G18jKKXQwBbrHeiK3C9MRXhkHsLHf7XgCSisykV46EZa'
-const EDGE_ORACLE = 'FYq2BWQ1V5P1WFBqr3qB2Kb5yHVvSv7upzKodgQE5zXh'
 const EDGE_PROGRAM = 'DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e'
 const EDGE_TYPE = [112, 249, 139, 217, 215, 208, 249, 54]
 const ORACLE_MAX_AGE_SECONDS = 30
@@ -22,7 +18,7 @@ function custody(account, address, mint, label) {
   const bytes = readAccount(account, label, JUPITER_PROGRAM)
   requireValid(
     account.address === address && bytes.byteLength === 2000 && discriminatorIs(bytes, CUSTODY_TYPE)
-      && readAddress(bytes, 8) === JLP_POOL && readAddress(bytes, 40) === mint
+      && readAddress(bytes, 8) === JUPITER_MARKET_ACCOUNTS.jlpPool && readAddress(bytes, 40) === mint
       && bytes.getUint8(104) === (mint === SOL_MINT ? 9 : 6),
     'INVALID_CUSTODY', `${label} account does not match the recorded Jupiter JLP layout.`,
   )
@@ -46,7 +42,7 @@ function activeImbalance(bytes, blockTime) {
 }
 
 function readFeeConditions(account, blockTime) {
-  const sol = custody(account, SOL_CUSTODY, SOL_MINT, 'Jupiter SOL custody')
+  const sol = custody(account, JUPITER_MARKET_ACCOUNTS.solCustody, SOL_MINT, 'Jupiter SOL custody')
   const raw = (offset) => sol.getBigUint64(offset, true)
   const factor = raw(904)
   const exponent = sol.getFloat32(912, true)
@@ -116,7 +112,7 @@ function feeQuote(conditions, sizeMicros) {
 }
 
 function readBorrowRate(account) {
-  const usdc = custody(account, USDC_CUSTODY, USDC_MINT, 'Jupiter USDC custody')
+  const usdc = custody(account, JUPITER_MARKET_ACCOUNTS.usdcCustody, USDC_MINT, 'Jupiter USDC custody')
   const raw = (offset) => usdc.getBigUint64(offset, true)
   const owned = raw(222)
   const locked = raw(230)
@@ -171,7 +167,7 @@ function entryPrice(account, blockTime, whirlpoolPrice) {
   if (decoded.status === 'unavailable') return fallback('malformed', decoded.reason)
   const { bytes } = decoded
   if (bytes.byteLength !== 394) return fallback('wrong-length', 'The Edge oracle account has an unexpected length.')
-  if (account.address !== EDGE_ORACLE || !discriminatorIs(bytes, EDGE_TYPE)) {
+  if (account.address !== JUPITER_MARKET_ACCOUNTS.edgeOracle || !discriminatorIs(bytes, EDGE_TYPE)) {
     return fallback('malformed', 'The Edge oracle account does not match the recorded layout.')
   }
 

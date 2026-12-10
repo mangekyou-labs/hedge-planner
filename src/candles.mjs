@@ -1,6 +1,7 @@
 import { SOL_MINT, USDC_MINT } from './accounts.mjs'
 
 export const DAY_SECONDS = 86_400
+export const MAX_REPLAY_FAILURE_LENGTH = 1024
 export const CANDLE_RESOLUTIONS = [60, 300, 900]
 const MIN_COVERAGE = 0.95
 const MAX_GAP_SECONDS = 900

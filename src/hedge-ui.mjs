@@ -64,12 +64,16 @@ const violationLabels = {
 export function renderHedgeDetails(hedged, collateralCapUsdc) {
   const panel = document.getElementById('hedge-details')
   panel.hidden = hedged.sizeUsd === 0
-  if (panel.hidden) return
-
   const { entry, plan, fees, borrow, liquidationPrice, borrowBreakEvenUsdc } = hedged
   const entryLabel = entry.source === 'edge-oracle'
     ? `Edge oracle · ${number(entry.ageSeconds)} s old at capture`
     : `Whirlpool fallback · ${entry.fallbackReason}`
+  const zeroHedgeEntry = document.getElementById('zero-hedge-entry')
+  zeroHedgeEntry.hidden = !panel.hidden
+  if (panel.hidden) {
+    zeroHedgeEntry.textContent = `Hedge price reference ${formatUsdc(entry.price)} · ${entryLabel}`
+    return
+  }
   document.getElementById('hedge-entry').textContent = `Entry ${formatUsdc(entry.price)} · ${entryLabel}`
 
   const content = document.getElementById('hedge-economics')

@@ -63,3 +63,22 @@ test('rejects invalid saved JSON and invalid calculator, candle or encoded posit
   const saved = readSavedReport(JSON.stringify(invalidAccount))
   assert.throws(() => buildReport(saved.recording, saved.parameters), /Position account data must be valid base64/)
 })
+
+test('reopening reproduces a historical price failure for its selected horizon and window', () => {
+  const captured = { ...recording, replayFailure: {
+    window: 'latest', horizonDays: 8, reason: 'CoinGecko’s request limit was reached. Try again later.',
+  } }
+  const selected = { ...parameters, horizonDays: 8 }
+  const original = buildReport(captured, selected)
+  assert.equal(original.replay.status, 'unavailable')
+  assert.equal(original.replay.reason, captured.replayFailure.reason)
+  const saved = readSavedReport(writeSavedReport(captured, selected, 'live'))
+  assert.deepEqual(buildReport(saved.recording, saved.parameters), original)
+
+  const otherWindow = buildReport(saved.recording, { ...selected, replayWindow: 'rally' }).replay
+  assert.match(otherWindow.reason, /No recorded candle window/)
+  assert.equal(buildReport(saved.recording, parameters).replay.status, 'available')
+
+  captured.replayFailure.reason = 'x'.repeat(1025)
+  assert.throws(() => readSavedReport(writeSavedReport(captured, selected, 'live')), /invalid replay failure/)
+})

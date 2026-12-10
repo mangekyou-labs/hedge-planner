@@ -31,7 +31,7 @@ export function buildReport(recordedInputs, parameters = {}) {
     unhedged,
     sizing,
     hedged: modelHedged(hedge, unhedged, scenarioParameters),
-    replay: replayWindow(recordedInputs.candles, lp, hedge, scenarioParameters),
+    replay: replayWindow(recordedInputs.candles, lp, hedge, scenarioParameters, recordedInputs.replayFailure),
     source: {
       slot, blockTime, fetchedAt,
       freshnessAtCapture: lagSeconds >= 60 ? 'stale' : 'fresh',

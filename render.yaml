@@ -15,3 +15,13 @@ services:
         sync: false
       - key: COINGECKO_PRO_API_KEY
         sync: false
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: lp-hedge-cache
+          property: connectionString
+  - type: keyvalue
+    name: lp-hedge-cache
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru

@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@orca-so/whirlpools-core": "3.1.0",
+    "@redis/client": "6.4.0",
     "@solana/kit": "6.9.0"
   }
 }

@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises'
+import { sharedHistoryCache } from './history-cache.mjs'
 import { SOL_MINT, USDC_MINT } from '../src/accounts.mjs'
 import { assessCandleWindow, CANDLE_RESOLUTIONS, DAY_SECONDS, rankCandleWindows } from '../src/candles.mjs'
 
@@ -8,7 +9,9 @@ const MAX_CACHED_WINDOWS = 12
 const latestWindows = new Map()
 const HISTORY_SECONDS = 90 * DAY_SECONDS
 const HISTORY_TTL_MS = DAY_SECONDS * 1000
-const SCAN_TIMEOUT_MS = 180_000
+const MAX_CACHED_HISTORIES = 9
+const LATEST_TIMEOUTS = [24_000, 12_000, 8_000]
+const SCAN_TIMEOUTS = [135_000, 30_000, 18_000]
 const histories = new Map()
 let activeHistoryScan
 
@@ -18,6 +21,8 @@ export class CandleProviderError extends Error {
     this.status = status
   }
 }
+
+const terminalProviderError = (error) => [422, 429, 503].includes(error.status)
 
 async function readPage(pool, apiKey, resolutionSeconds, limit, before, signal) {
   const query = new URLSearchParams({
@@ -80,10 +85,10 @@ export async function fetchPoolCandleSeries({ pool, apiKey, resolutionSeconds, s
 }
 
 async function readLatest({ pool, horizonDays, apiKey, now }) {
-  const signal = AbortSignal.timeout(38_000)
   let best
   let failure
-  for (const resolutionSeconds of CANDLE_RESOLUTIONS) {
+  for (const [index, resolutionSeconds] of CANDLE_RESOLUTIONS.entries()) {
+    const signal = AbortSignal.timeout(LATEST_TIMEOUTS[index])
     const endTime = Math.floor(now / resolutionSeconds) * resolutionSeconds
     const startTime = endTime - horizonDays * DAY_SECONDS
     try {
@@ -93,9 +98,8 @@ async function readLatest({ pool, horizonDays, apiKey, now }) {
       const fraction = coverage?.fraction ?? -1
       if (!best || fraction > best.fraction) best = { series, fraction }
     } catch (error) {
-      if ([422, 429, 503].includes(error.status)) throw error
-      failure = error
-      if (signal.aborted) break
+      if (terminalProviderError(error)) throw error
+      failure = signal.aborted ? new CandleProviderError('CoinGecko’s latest window timed out. Try again later.', 504) : error
     }
   }
   if (best) return { ...best.series, window: 'latest' }
@@ -116,7 +120,7 @@ export function fetchLatestCandleWindow({ pool, horizonDays, apiKey, now = Date.
   return latestWindows.get(key)
 }
 
-async function checkScanBudget(apiKey, signal, expectedPages) {
+async function checkScanBudget(apiKey, signal, expectedPages, timeout) {
   const response = await fetch('https://pro-api.coingecko.com/api/v3/key', {
     headers: { accept: 'application/json', 'x-cg-pro-api-key': apiKey },
     signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
@@ -139,11 +143,11 @@ async function checkScanBudget(apiKey, signal, expectedPages) {
   const remaining = Math.min(accountCredits,
     keyCap > 0 && Number.isSafeInteger(keyCalls) ? keyCap - keyCalls : Infinity)
   if (remaining < expectedPages) {
-    throw new CandleProviderError('The server’s CoinGecko key has too few credits for a 90-day scan.', 503)
+    throw new CandleProviderError('The server’s CoinGecko key has too few credits for a 90-day scan at this resolution.')
   }
   const interval = Math.ceil(60_000 / Math.min(accountRate, keyRate > 0 ? keyRate : Infinity))
-  if (expectedPages * interval >= SCAN_TIMEOUT_MS) {
-    throw new CandleProviderError('The server’s CoinGecko request limit is too low for a 90-day scan.', 503)
+  if (expectedPages * interval >= timeout) {
+    throw new CandleProviderError('The server’s CoinGecko request limit is too low for a 90-day scan at this resolution.')
   }
   let nextPage = Date.now() + interval
   let pages = 0
@@ -157,29 +161,56 @@ async function checkScanBudget(apiKey, signal, expectedPages) {
   }
 }
 
-function getHistory(pool, apiKey, resolutionSeconds, now) {
-  const key = `${pool}/${resolutionSeconds}`
-  for (const [entryKey, entry] of histories) {
-    if (entry.expiresAt <= now) histories.delete(entryKey)
-  }
-  const cached = histories.get(key)
-  if (cached) return cached.request
+const historyKey = (pool, resolution) => `lp-hedge-planner:history:v1:${pool}:${resolution}`
 
-  // Serialize expensive scans so concurrent pools cannot each spend the full key rate.
+function rememberHistory(key, entry, now) {
+  for (const [entryKey, cached] of histories) {
+    if (cached.expiresAt <= now) histories.delete(entryKey)
+  }
+  histories.set(key, entry)
+  if (histories.size > MAX_CACHED_HISTORIES) {
+    const oldest = [...histories].find(([, cached]) => cached.series)
+    if (oldest) histories.delete(oldest[0])
+  }
+}
+
+async function cachedHistory(pool, resolution, now, historyCache) {
+  const key = historyKey(pool, resolution)
+  const local = histories.get(key)
+  if (local?.series && local.expiresAt > now) return local
+  if (local?.expiresAt <= now) histories.delete(key)
+  const shared = await historyCache.get(key)
+  const series = shared?.series
+  if (shared?.expiresAt > now && shared.expiresAt <= now + HISTORY_TTL_MS
+      && series?.pool === pool && series.resolutionSeconds === resolution
+      && series.endTime - series.startTime === HISTORY_SECONDS && Array.isArray(series.candles)
+      && series.candles.length <= HISTORY_SECONDS / resolution) {
+    if (!histories.has(key)) rememberHistory(key, shared, now)
+    return shared
+  }
+}
+
+function getHistory(pool, apiKey, resolutionSeconds, now, timeout, historyCache) {
+  const key = historyKey(pool, resolutionSeconds)
+  const cached = histories.get(key)
+  if (cached?.expiresAt > now) return cached.request ?? cached
+
+  // Share a running scan for the same pool and resolution. Cap parallel provider scans.
   if (activeHistoryScan) {
-    return activeHistoryScan.catch(() => {}).then(() => getHistory(pool, apiKey, resolutionSeconds, now))
+    throw new CandleProviderError('Another historical scan is active. Try again shortly.', 503)
   }
   const endTime = Math.floor(now / 1000 / resolutionSeconds) * resolutionSeconds
   const entry = { expiresAt: Infinity }
-  const signal = AbortSignal.timeout(SCAN_TIMEOUT_MS)
+  const signal = AbortSignal.timeout(timeout)
   entry.request = (async () => {
     const expectedPages = Math.ceil(HISTORY_SECONDS / resolutionSeconds / MAX_PAGE)
-    const beforePage = await checkScanBudget(apiKey, signal, expectedPages)
+    const beforePage = await checkScanBudget(apiKey, signal, expectedPages, timeout)
     const series = await fetchPoolCandleSeries({
       pool, apiKey, resolutionSeconds, startTime: endTime - HISTORY_SECONDS, endTime, signal, beforePage,
     })
     entry.expiresAt = now + HISTORY_TTL_MS
     entry.series = series
+    await historyCache.set(key, { expiresAt: entry.expiresAt, series })
     return entry
   })().catch((error) => {
     histories.delete(key)
@@ -188,31 +219,53 @@ function getHistory(pool, apiKey, resolutionSeconds, now) {
     }
     throw error
   }).finally(() => { activeHistoryScan = undefined })
-  histories.set(key, entry)
+  rememberHistory(key, entry, now)
   activeHistoryScan = entry.request
   return entry.request
 }
 
-export async function fetchCandlePresets({ pool, horizonDays, apiKey, now = Date.now() }) {
+export async function fetchCandlePresets({ pool, horizonDays, apiKey, now = Date.now(), historyCache = sharedHistoryCache }) {
   let reason
   let expiresAt = Infinity
-  for (const resolution of CANDLE_RESOLUTIONS) {
-    const history = await getHistory(pool, apiKey, resolution, now)
+  const fromHistory = (history) => {
     expiresAt = Math.min(expiresAt, history.expiresAt)
     const ranked = rankCandleWindows(history.series, pool, horizonDays * DAY_SECONDS)
     if (ranked.rally) {
       const summary = ({ window, startTime, endTime, resolutionSeconds, historicalReturn }) => ({
         window, startTime, endTime, resolutionSeconds, historicalReturn,
       })
-      return { presets: [summary(ranked.rally), summary(ranked.decline)], expiresAt }
+      return { presets: [summary(ranked.rally), summary(ranked.decline)], expiresAt: history.expiresAt }
     }
     reason = ranked.reason
   }
+
+  // A fresh coarser scan may be available after a fine scan failed on a different web worker.
+  const cached = await Promise.all(CANDLE_RESOLUTIONS.map((resolution) => cachedHistory(pool, resolution, now, historyCache)))
+  for (const history of cached) {
+    if (!history) continue
+    const result = fromHistory(history)
+    if (result) return result
+  }
+
+  let failure
+  for (const [index, resolution] of CANDLE_RESOLUTIONS.entries()) {
+    if (cached[index]) continue
+    try {
+      const result = fromHistory(await getHistory(pool, apiKey, resolution, now, SCAN_TIMEOUTS[index], historyCache))
+      if (result) return result
+    } catch (error) {
+      if (terminalProviderError(error)) throw error
+      failure = error
+    }
+  }
+  if (failure) throw failure
   return { presets: [], reason, expiresAt }
 }
 
-export async function fetchPresetCandleWindow({ pool, window, startTime, endTime, resolutionSeconds, apiKey }) {
-  const cached = histories.get(`${pool}/${resolutionSeconds}`)?.series
+export async function fetchPresetCandleWindow({
+  pool, window, startTime, endTime, resolutionSeconds, apiKey, now = Date.now(), historyCache = sharedHistoryCache,
+}) {
+  const cached = (await cachedHistory(pool, resolutionSeconds, now, historyCache))?.series
   const selected = cached && cached.startTime <= startTime && cached.endTime >= endTime
     ? { ...cached, startTime, endTime, candles: cached.candles.filter(([time]) => time >= startTime && time < endTime) }
     : await fetchPoolCandleSeries({

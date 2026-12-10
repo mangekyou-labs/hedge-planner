@@ -138,3 +138,15 @@ test('withholds dependent sizing when the recorded borrow inputs are unavailable
   assert.match(sizing.reason, /USDC custody account is missing/)
   assert.equal(unhedged.scenarios.decline.endpointLossUsdc, 247.76451787377255)
 })
+
+test('reports the entry minimum, unhedged loss and gap when the cap is below 10 USDC and borrow is unavailable', () => {
+  const inputs = structuredClone(recorded)
+  delete inputs.accounts.usdcCustody
+  const { sizing, hedged, unhedged } = buildReport(inputs, { collateralCapUsdc: 9 })
+  assert.equal(sizing.status, 'unattainable')
+  assert.deepEqual(sizing.constraints, ['minimum-collateral'])
+  assert.equal(hedged.sizeUsd, 0)
+  assert.equal(sizing.endpointLossUsdc, unhedged.scenarios.decline.endpointLossUsdc)
+  assert.ok(Math.abs(sizing.gapUsdc - 129.88451787377255) < 1e-9)
+  assert.match(sizing.reason, /USDC custody account is missing/)
+})

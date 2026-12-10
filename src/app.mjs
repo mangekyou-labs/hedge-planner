@@ -14,7 +14,7 @@ const saveButton = byId('save-report')
 const form = byId('position-form')
 const addressInput = byId('position-address')
 let activeSession
-let activeParameters
+let activeReport
 let downloadUrl
 const offlineCalculator = prepareOfflineCalculator()
 
@@ -63,12 +63,16 @@ reportFile.addEventListener('change', () => {
 setOpening(false)
 
 saveButton.addEventListener('click', async () => {
-  if (!activeSession || !activeParameters) return
-  const { recording, captureKind } = activeSession
-  const contents = writeSavedReport(recording, activeParameters, captureKind)
+  if (!activeSession || !activeReport || activeReport.loading) return
+  const session = activeSession
+  const { recording, captureKind } = session
+  const { parameters, failure } = activeReport
+  const contents = writeSavedReport(failure ? { ...recording, replayFailure: failure } : recording, parameters, captureKind)
   put('save-status', 'Preparing download…')
   const cached = await offlineCalculator
-  put('save-status', cached ? '' : 'Open the Calculator before going offline to reopen this file on this browser.')
+  if (activeSession === session) {
+    put('save-status', cached ? '' : 'Open the Calculator before going offline to reopen this file on this browser.')
+  }
   const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
@@ -109,7 +113,7 @@ function setOpening(opening) {
   }
   if (opening) form.setAttribute('aria-busy', 'true')
   else form.removeAttribute('aria-busy')
-  saveButton.disabled = opening || !activeParameters
+  saveButton.disabled = opening || !activeReport || activeReport.loading
 }
 
 async function openSavedReport(file) {
@@ -158,7 +162,7 @@ async function openPosition({ address, action }) {
   try {
     const recording = sourceKind === 'live'
       ? await loadLivePosition(address)
-      : (await import('../fixtures/recorded-example.json', { with: { type: 'json' } })).default
+      : { ...(await import('../fixtures/recorded-example.json', { with: { type: 'json' } })).default }
     renderReport(buildReport(recording), recording, sourceKind)
     put(statusId, '')
   } catch (error) {
@@ -237,9 +241,9 @@ function renderReport(report, recording, sourceKind, captureKind = sourceKind) {
       item.append(link, code)
       return item
     }))
-  openScenarioCalculator(recording, report, buildReport, sourceKind, (parameters) => {
-    activeParameters = parameters
-    saveButton.disabled = openFileButton.disabled || !parameters
+  openScenarioCalculator(recording, report, buildReport, sourceKind, (reportState) => {
+    activeReport = reportState
+    saveButton.disabled = openFileButton.disabled || !activeReport || activeReport.loading
   })
   byId('starting-point').hidden = false
   byId('starting-title').focus()

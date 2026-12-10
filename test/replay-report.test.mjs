@@ -163,3 +163,12 @@ test('replays the bundled exact-pool week and takes the latest complete subset f
   assert.equal(daily.coverage.traded, 1440)
   assert.equal(buildReport(recorded, { horizonDays: 8 }).replay.status, 'unavailable')
 })
+
+test('disables replay when a traded high cannot be marked, including after the first breach', () => {
+  const { inputs, series } = workedReplay()
+  series.candles[95][2] = Number.MAX_VALUE
+  const { replay, hedged } = buildReport(inputs, hedge)
+  assert.equal(replay.status, 'unavailable')
+  assert.match(replay.reason, /outside the replay calculation range/)
+  assert.equal(hedged.status, 'available')
+})
