@@ -13,14 +13,18 @@ No wallet and no network access are needed. This ticket sets up the app scaffold
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Opening the example shows range, price, in-range state, balances, USDC value, uncollected fees, SOL exposure, slot and date.
-- [ ] The report builder takes recorded inputs plus parameters and returns the report. Tests call only this entry point.
-- [ ] Starting balances reconcile with an independently worked example for the recorded accounts.
-- [ ] Balances are correct below, inside and above the range, using hand-edited fixture variants.
-- [ ] Account data is validated (owner program, data length, discriminator, wSOL/USDC mints, link between position and pool) before decoding. An invalid fixture produces a named error.
-- [ ] If the tick arrays are missing, only uncollected fees become unavailable, with the reason shown.
-- [ ] Terms match GLOSSARY.md.
-- [ ] The recorded mainnet example has positive liquidity and is in range at capture. Its address, raw accounts and one batch context slot are available for verification.
-- [ ] Show freshness at capture using the recorded fetch time and block time. A difference of 60 seconds or more is stale. Show the recording date separately.
+- [x] Opening the example shows range, price, in-range state, balances, USDC value, uncollected fees, SOL exposure, slot and date.
+- [x] The report builder takes recorded inputs plus parameters and returns the report. Tests call only this entry point.
+- [x] Starting balances reconcile with an independently worked example for the recorded accounts.
+- [x] Balances are correct below, inside and above the range, using hand-edited fixture variants.
+- [x] Account data is validated (owner program, data length, discriminator, wSOL/USDC mints, link between position and pool) before decoding. An invalid fixture produces a named error.
+- [x] If the tick arrays are missing, only uncollected fees become unavailable, with the reason shown.
+- [x] Terms match GLOSSARY.md.
+- [x] The recorded mainnet example has positive liquidity and is in range at capture. Its address, raw accounts and one batch context slot are available for verification.
+- [x] Show freshness at capture using the recorded fetch time and block time. A difference of 60 seconds or more is stale. Show the recording date separately.
+
+## Comments
+
+The integrated report tests reconcile the recorded balances against independently calculated base-unit amounts and exercise range and missing-fee cases. The production Chromium check opened the recorded source at 375, 768 and 1280 pixels.

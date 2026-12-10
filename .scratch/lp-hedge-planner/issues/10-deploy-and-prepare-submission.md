@@ -4,12 +4,16 @@
 
 **Blocked by:** 02, 07.
 
-**Status:** ready-for-agent
+**Status:** needs-info
 
 - [ ] A visitor can open the real recorded example from the deployed URL, change the inputs and inspect the latest-week replay.
 - [ ] The deployed server holds the private RPC URL and CoinGecko credential. The public report identifies recorded inputs and data limitations.
 - [ ] The submission write-up includes the deployed URL and walks a judge through the example, the sizing result and replay.
 - [ ] If the deadline requires a cut, defer the 90-day presets (08) first and saved-report reopening (09) second.
-- [ ] Show the real outcome of the eligible recorded window. A demo breach is optional.
+- [x] Show the real outcome of the eligible recorded window. A demo breach is optional.
 
 The Render Free Blueprint, production smoke, and [judge walkthrough](../../../docs/hackathon-submission.md) are prepared. The production request handler passed the in-process smoke and the recorded example passed Chromium checks at 375, 768 and 1280 pixels. The sandbox denied socket binding, so the local checks exercised the request handler without a bound listener. The hosted URL and deployed credential checks are pending.
+
+## Comments
+
+Publication requires a Render Free web service connected to the final Git source, permission to set its environment variables and usable server-only values for `SOLANA_RPC_URL` and `COINGECKO_PRO_API_KEY`. Once Render reports the service healthy, run `npm run smoke:production -- <public URL>`, verify live position and replay requests, check the recorded workflow in the hosted browser, and add that URL to the walkthrough. The recorded outcome is documented. The deadline cut remains a contingency.

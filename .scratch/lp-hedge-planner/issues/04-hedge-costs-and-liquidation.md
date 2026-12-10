@@ -36,3 +36,7 @@
 The Calculator compares the LP position alone with a fixed hedge entered in USD. It shows separate open and estimated close fee components, collateral after opening fees, Jupiter interface limits, the horizon liquidation price, and the borrow inputs and costs. Unavailable additive impact leaves the LP outcomes, base and linear fees, and borrow figures visible when those inputs are available.
 
 The report-builder tests use independent fee and borrow examples, a signed impact ring crossing a circular boundary, and a mark exactly at maintenance. The recorded example's Calculator passed a DOM interaction smoke test. Chromium and local HTTP binding were blocked by the sandbox, so responsive browser rendering remains unverified.
+
+## Comments
+
+The later Chromium walkthrough verified the integrated Calculator layout on phone, tablet and desktop. Ticket 05 superseded the manual size input and retained the fee, borrow and liquidation figures.

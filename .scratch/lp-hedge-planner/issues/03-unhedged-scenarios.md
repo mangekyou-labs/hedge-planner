@@ -4,12 +4,16 @@
 
 **Blocked by:** 01.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The defaults produce results before the LP changes anything.
-- [ ] Decline, flat and upside endpoint losses match independently worked values, including declines that leave the range.
-- [ ] Balances at the range boundaries are shown and correct.
-- [ ] The report says whether the unhedged LP position already meets the loss budget.
-- [ ] Changing the decline or horizon updates the results without reloading the inputs.
-- [ ] Example loss budget and collateral cap open at 3.5% and 5% of starting value in editable USDC amounts. A 2,000 USDC LP position opens at 70 and 100 USDC respectively. Decline and horizon changes preserve edits.
-- [ ] Accept whole-day horizons 1 through 30 inclusive; default to seven days.
+- [x] The defaults produce results before the LP changes anything.
+- [x] Decline, flat and upside endpoint losses match independently worked values, including declines that leave the range.
+- [x] Balances at the range boundaries are shown and correct.
+- [x] The report says whether the unhedged LP position already meets the loss budget.
+- [x] Changing the decline or horizon updates the results without reloading the inputs.
+- [x] Example loss budget and collateral cap open at 3.5% and 5% of starting value in editable USDC amounts. A 2,000 USDC LP position opens at 70 and 100 USDC respectively. Decline and horizon changes preserve edits.
+- [x] Accept whole-day horizons 1 through 30 inclusive; default to seven days.
+
+## Comments
+
+The integrated report tests verify default inputs, independent budget and cap edits, range boundary balances and out-of-range losses against worked values. The Chromium walkthrough opened the example and recalculated after input edits.

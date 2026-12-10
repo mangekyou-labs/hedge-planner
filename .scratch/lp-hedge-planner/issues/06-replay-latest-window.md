@@ -6,15 +6,19 @@ Historical percentage moves are applied to the recorded starting prices. Liquidi
 
 **Blocked by:** 05.
 
-**Status:** ready-for-agent
+**Status:** needs-info
 
-- [ ] A recorded candle path produces hedged and unhedged curves that match a worked example.
-- [ ] Curves use candle closes. Each complete curve reports its drawdown and endpoint loss. A breached hedge reports drawdown over its observed holding period and marks its endpoint unavailable.
-- [ ] Window start and end dates and the resolution are shown. A fallback resolution is labelled.
-- [ ] The oracle-proxy and constant-borrow assumptions are stated in the report.
-- [ ] The CoinGecko key never reaches the browser, and attribution is shown.
+- [x] A recorded candle path produces hedged and unhedged curves that match a worked example.
+- [x] Curves use candle closes. Each complete curve reports its drawdown and endpoint loss. A breached hedge reports drawdown over its observed holding period and marks its endpoint unavailable.
+- [x] Window start and end dates and the resolution are shown. A fallback resolution is labelled.
+- [x] The oracle-proxy and constant-borrow assumptions are stated in the report.
+- [x] The CoinGecko key never reaches the browser, and attribution is shown.
 - [ ] A smoke check against the live API returns SOL priced in USDC for the example pool.
-- [ ] Rebase the historical return separately onto the starting Whirlpool and accepted hedge prices.
-- [ ] Require at least 95% of expected intervals with positive volume and no gap over 15 minutes. Count filled empty intervals as gaps and skip their carried-forward highs. Show coverage and the reason when replay is unavailable. Preserve scenario results.
-- [ ] Use each eligible candle high and borrow through the end of its interval to check for breach. A fixture whose high reaches maintenance exactly while its close survives must mark that first interval, high price and remaining collateral.
-- [ ] At breach, end the hedged curve at the preceding close and continue the LP-alone curve. For a surviving hedge, display “no breach observed” beside the sampling resolution and coverage.
+- [x] Rebase the historical return separately onto the starting Whirlpool and accepted hedge prices.
+- [x] Require at least 95% of expected intervals with positive volume and no gap over 15 minutes. Count filled empty intervals as gaps and skip their carried-forward highs. Show coverage and the reason when replay is unavailable. Preserve scenario results.
+- [x] Use each eligible candle high and borrow through the end of its interval to check for breach. A fixture whose high reaches maintenance exactly while its close survives must mark that first interval, high price and remaining collateral.
+- [x] At breach, end the hedged curve at the preceding close and continue the LP-alone curve. For a surviving hedge, display “no breach observed” beside the sampling resolution and coverage.
+
+## Comments
+
+The [bundled candle capture and provenance](../../../docs/replay-week-provenance.json) document the exact Whirlpool and 10,080 traded one-minute intervals. The integrated tests cover valuation, gaps, coverage, fallback metadata and breach behavior, and Chromium displayed the recorded week. The live Analyst check requires a server-side `COINGECKO_PRO_API_KEY` with access to pool OHLCV, API credits and outbound HTTPS. Run `npm run smoke:replay` to verify a usable example-pool window with SOL priced in USDC.
