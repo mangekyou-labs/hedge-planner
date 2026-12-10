@@ -160,6 +160,15 @@ dd { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 
 
 .replay-panel { grid-column: 1 / -1; }
 .replay-content { padding: 1.25rem clamp(1rem, 3vw, 2rem); }
+#replay-presets { margin-bottom: .75rem; }
+.replay-window-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); align-items: stretch; }
+.replay-window-choices button { text-align: left; }
+.replay-window-choices button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-tint); }
+.replay-window-choices button:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
+.replay-window-choices small { display: block; color: var(--muted); font-weight: 450; font-variant-numeric: tabular-nums; }
+.replay-window-choices small:empty { display: none; }
+#find-replay-presets { margin-top: .6rem; }
+#replay-preset-status { margin-top: .35rem; }
 .replay-content p:empty, .replay-content span:empty { display: none; }
 #replay-status { margin-block: .35rem .75rem; font-weight: 650; }
 #replay-results { display: grid; gap: .75rem; }

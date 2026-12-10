@@ -1,4 +1,4 @@
-import { DAY_SECONDS } from './candles.mjs'
+import { CANDLE_RESOLUTIONS, DAY_SECONDS, selectCandleWindow } from './candles.mjs'
 import { number } from './display.mjs'
 import { formatUsdc } from './hedge-ui.mjs'
 
@@ -9,6 +9,8 @@ const chartDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'sho
 const axisNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 })
 const signedPercent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2, signDisplay: 'exceptZero' })
 const utc = (seconds) => `${dateTime.format(seconds * 1000)} UTC`
+const presetLabels = { latest: 'Latest complete window', rally: 'Largest rally', decline: 'Largest decline' }
+const solReturn = (value) => signedPercent.format(Math.abs(value) < 0.00005 ? 0 : value)
 
 let chart
 let chartFrame
@@ -141,11 +143,11 @@ export function renderReplay(replay, sizeUsd, retry) {
   const quality = coverage
     ? `${number(coverage.fraction, { style: 'percent', maximumFractionDigits: 2 })} coverage (${number(coverage.traded)} of ${number(coverage.expected)} traded intervals)`
     : ''
-  const title = { latest: 'Latest complete window', rally: 'Largest rally', decline: 'Largest decline' }[replay.window]
+  const title = presetLabels[replay.window]
   put('replay-window', [
     title,
     Number.isFinite(startTime) && Number.isFinite(endTime) && `${utc(startTime)} to ${utc(endTime)}`,
-    available && `${signedPercent.format(replay.historicalReturn)} SOL`,
+    available && `${solReturn(replay.historicalReturn)} SOL`,
   ].filter(Boolean).join(' · '))
   put('replay-quality', [resolution, quality].filter(Boolean).join(' · '))
   put('replay-source', source ?? '')
@@ -196,11 +198,102 @@ export function renderReplay(replay, sizeUsd, retry) {
   byId('replay-panel').hidden = false
 }
 
-export function openReplay(recording, sourceKind, buildReport) {
+function validPresetResponse(body, horizonDays) {
+  const now = Date.now()
+  if (!Array.isArray(body?.presets) || !Number.isFinite(body.expiresAt)
+      || body.expiresAt <= now || body.expiresAt > now + DAY_SECONDS * 1000) return false
+  if (!body.presets.length) return typeof body.reason === 'string'
+  return body.presets.length === 2
+    && new Set(body.presets.map((item) => item?.window)).size === 2
+    && body.presets.every((item) => ['rally', 'decline'].includes(item?.window)
+      && CANDLE_RESOLUTIONS.includes(item.resolutionSeconds)
+      && Number.isSafeInteger(item.startTime) && Number.isSafeInteger(item.endTime)
+      && item.startTime >= now / 1000 - 91 * DAY_SECONDS - item.resolutionSeconds
+      && item.startTime % item.resolutionSeconds === 0
+      && item.endTime <= now / 1000 && item.endTime - item.startTime === horizonDays * DAY_SECONDS
+      && Number.isFinite(item.historicalReturn))
+}
+
+export function openReplay(recording, sourceKind, buildReport, selectWindow) {
   const scope = new AbortController()
   const requests = new Map()
+  const presetRequests = new Map()
   const pool = recording.accounts.whirlpool.address
+  const buttons = Object.keys(presetLabels).map((window) => [window, byId(`replay-choice-${window}`)])
+  const find = byId('find-replay-presets')
+  const canFind = sourceKind === 'live' || sourceKind === 'recorded'
   let currentReport
+
+  const recordedWindow = (window, horizonDays) =>
+    selectCandleWindow(recording.candles, pool, window, horizonDays)
+
+  const storageKey = (horizonDays) => `lp-hedge-planner:replay-presets:v1:${pool}:${horizonDays}`
+
+  function presetRequest(horizonDays) {
+    if (!canFind) return undefined
+    const request = presetRequests.get(horizonDays)
+    if (request && !(request.expiresAt <= Date.now())) return request
+    presetRequests.delete(horizonDays)
+    try {
+      const stored = JSON.parse(localStorage.getItem(storageKey(horizonDays)))
+      if (validPresetResponse(stored, horizonDays)) {
+        presetRequests.set(horizonDays, stored)
+        return stored
+      }
+      if (stored) localStorage.removeItem(storageKey(horizonDays))
+    } catch {
+      // Storage may be disabled. This report can still use server-provided presets.
+    }
+  }
+
+  function findPresets(horizonDays) {
+    if (presetRequest(horizonDays)?.pending) return
+    const request = { pending: true }
+    presetRequests.set(horizonDays, request)
+    render(currentReport)
+    const query = new URLSearchParams({ pool, horizonDays, window: 'presets' })
+    loadPrices(query, scope.signal, 190_000).then((body) => {
+      if (!validPresetResponse(body, horizonDays)) {
+        throw new Error('The server returned invalid replay presets.')
+      }
+      Object.assign(request, body, { pending: false })
+      try {
+        localStorage.setItem(storageKey(horizonDays), JSON.stringify(body))
+      } catch {
+        // Keep the presets available while this report is open.
+      }
+    }).catch((error) => {
+      Object.assign(request, { pending: false, reason: error.message })
+    }).finally(() => {
+      if (!scope.signal.aborted && currentReport?.parameters.horizonDays === horizonDays) render(currentReport)
+    })
+  }
+
+  for (const [name, button] of buttons) button.onclick = () => selectWindow(name)
+  find.onclick = () => findPresets(currentReport.parameters.horizonDays)
+
+  function renderPicker(window, horizonDays, request) {
+    for (const [name, button] of buttons) {
+      const remote = request?.presets?.find((preset) => preset.window === name)
+      const local = recordedWindow(name, horizonDays)
+      const dates = local ?? remote
+      button.disabled = !dates && (name !== 'latest' || sourceKind !== 'live')
+      button.setAttribute('aria-pressed', String(name === window))
+      const firstOpen = local?.candles?.[0]?.[1]
+      const lastClose = local?.candles?.at(-1)?.[4]
+      const change = local ? lastClose / firstOpen - 1 : remote?.historicalReturn
+      button.querySelector('small').textContent = dates
+        ? [`${utc(dates.startTime)} to ${utc(dates.endTime)}`, Number.isFinite(change) && `${solReturn(change)} SOL`]
+            .filter(Boolean).join(' · ')
+        : ''
+    }
+    find.hidden = !canFind || Boolean(request?.presets)
+    find.disabled = Boolean(request?.pending)
+    put('replay-preset-status', request?.pending
+      ? 'Searching up to 90 days of this Whirlpool’s prices…'
+      : request?.reason ?? '')
+    byId('replay-presets').hidden = !canFind && buttons.filter(([, button]) => !button.disabled).length < 2
+  }
 
   function render(report) {
     currentReport = report
@@ -210,12 +303,26 @@ export function openReplay(recording, sourceKind, buildReport) {
     }
     const { replay, parameters: { horizonDays }, hedged: { sizeUsd } } = report
     const window = replay.window
-    if (sourceKind !== 'live' || replay.startTime !== undefined) {
+    const discovery = presetRequest(horizonDays)
+    renderPicker(window, horizonDays, discovery)
+    if (replay.startTime !== undefined || (window === 'latest' ? sourceKind !== 'live' : !canFind)) {
       renderReplay(replay, sizeUsd)
       return
     }
 
-    const key = `${window}/${horizonDays}`
+    const preset = discovery?.presets?.find((item) => item.window === window)
+    if (window !== 'latest' && !preset) {
+      if (!discovery) {
+        findPresets(horizonDays)
+      } else if (discovery.pending) {
+        renderReplay({ window, status: 'loading', reason: 'Finding the historical replay window…' }, sizeUsd)
+      } else {
+        renderReplay({ window, status: 'unavailable', reason: discovery.reason }, sizeUsd)
+      }
+      return
+    }
+
+    const key = `${window}/${horizonDays}/${preset?.startTime ?? ''}`
     const error = requests.get(key)?.error
     if (error) {
       renderReplay({ window, status: 'unavailable', reason: error }, sizeUsd, () => {
@@ -230,16 +337,23 @@ export function openReplay(recording, sourceKind, buildReport) {
     const request = {}
     requests.set(key, request)
     const query = new URLSearchParams({ pool, horizonDays, window })
-    loadWindow(query, scope.signal).then((series) => {
-      if (series.pool !== pool || (series.window ?? 'latest') !== window
-          || series.endTime - series.startTime !== horizonDays * DAY_SECONDS) {
+    if (preset) {
+      query.set('startTime', preset.startTime)
+      query.set('resolutionSeconds', preset.resolutionSeconds)
+    }
+    loadPrices(query, scope.signal, 48_000).then((series) => {
+      if (!Array.isArray(series?.candles) || series.pool !== pool || (series.window ?? 'latest') !== window
+          || series.endTime - series.startTime !== horizonDays * DAY_SECONDS
+          || (preset && (series.startTime !== preset.startTime || series.resolutionSeconds !== preset.resolutionSeconds))) {
         throw new Error('The server returned a different replay window.')
       }
+      if (scope.signal.aborted) return
       recording.candles = [...(recording.candles ?? []), series].slice(-5)
       requests.delete(key)
       const parameters = currentReport?.parameters
-      if (parameters?.horizonDays * DAY_SECONDS === series.endTime - series.startTime
-          && currentReport.replay.window === window) render(buildReport(recording, parameters))
+      if (parameters?.horizonDays === horizonDays && currentReport.replay.window === window) {
+        render(buildReport(recording, parameters))
+      }
     }).catch((error) => {
       if (scope.signal.aborted) return
       request.error = error.message
@@ -252,12 +366,12 @@ export function openReplay(recording, sourceKind, buildReport) {
   return { render, close: () => scope.abort() }
 }
 
-async function loadWindow(query, signal) {
+async function loadPrices(query, signal, timeout) {
   const response = await fetch(`./api/candles?${query}`, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(48_000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
   }).catch(() => { throw new Error('Historical prices could not be reached. Try again.') })
   const body = await response.json().catch(() => null)
-  if (!response.ok || !Array.isArray(body?.candles)) {
+  if (!response.ok || !body) {
     throw new Error(typeof body?.error === 'string' ? body.error : 'Historical prices could not be opened.')
   }
   return body

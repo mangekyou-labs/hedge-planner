@@ -15,11 +15,14 @@ let replayView
 
 export function openScenarioCalculator(recording, report, buildReport, sourceKind, onParametersChange) {
   replayView?.close()
-  replayView = openReplay(recording, sourceKind, buildReport)
   const form = byId('scenario-inputs')
   const inputs = Object.values(fields).map(byId)
   const errorMessage = byId('scenario-error')
   let enteredParameters = report.parameters
+  replayView = openReplay(recording, sourceKind, buildReport, (window) => {
+    enteredParameters = { ...enteredParameters, replayWindow: window }
+    recalculate()
+  })
 
   for (const input of inputs) {
     input.value = enteredParameters[input.name] ?? 0
@@ -38,7 +41,9 @@ export function openScenarioCalculator(recording, report, buildReport, sourceKin
   byId('scenario-calculator').hidden = false
 
   form.onsubmit = (event) => event.preventDefault()
-  form.oninput = () => {
+  form.oninput = recalculate
+
+  function recalculate() {
     for (const input of inputs) {
       input.removeAttribute('aria-invalid')
       input.removeAttribute('aria-errormessage')
