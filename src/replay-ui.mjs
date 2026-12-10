@@ -156,6 +156,16 @@ export function renderReplay(replay, sizeUsd, retry) {
   byId('replay-retry').onclick = retry ?? null
   byId('replay-panel').setAttribute('aria-busy', String(status === 'loading'))
   chart = available ? replay : null
+  const estimate = byId('replay-extra-collateral')
+  estimate.replaceChildren()
+  if (replay.extraCollateral?.status === 'available') {
+    const amount = document.createElement('strong')
+    amount.className = 'replay-value'
+    amount.textContent = `${number(replay.extraCollateral.amountUsdc, { maximumFractionDigits: 6 })} USDC`
+    estimate.append('An extra ', amount, ' would have kept this hedge above maintenance at every observed high.')
+  } else if (replay.extraCollateral?.status === 'unachievable') {
+    estimate.textContent = 'Avoiding all observed breaches is not achievable at this size under the 1.1× minimum leverage.'
+  }
 
   if (available) {
     const { breach, unhedged, hedged } = replay
