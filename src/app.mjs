@@ -1,3 +1,6 @@
+import { amount, number, stable } from './display.mjs'
+import { openScenarioCalculator } from './scenario-ui.mjs'
+
 const byId = (id) => document.getElementById(id)
 const put = (id, value) => { byId(id).textContent = value }
 const button = byId('open-example')
@@ -8,17 +11,6 @@ const accountLabels = {
   tickArrayLower: 'Lower tick array', tickArrayUpper: 'Upper tick array',
   jlpPool: 'Jupiter JLP pool', solCustody: 'Jupiter SOL custody',
   usdcCustody: 'Jupiter USDC custody', edgeOracle: 'Edge SOL oracle',
-}
-const number = (value, options) => new Intl.NumberFormat('en-US', options).format(value)
-const stable = (value) => value > 0 && value < 0.01
-  ? '<0.01'
-  : number(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const amount = (value, price, label, maxDigits) => {
-  const decimals = Math.max(0, Math.min(maxDigits, Math.ceil(Math.log10(price / 0.0001))))
-  const display = value > 0 && value < 10 ** -decimals
-    ? `<${number(10 ** -decimals, { maximumFractionDigits: decimals })}`
-    : number(value, { maximumFractionDigits: decimals })
-  return `${display} ${label}`
 }
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
 const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' })
@@ -35,7 +27,7 @@ button.addEventListener('click', async () => {
       import('./report.mjs'),
       import('../fixtures/recorded-example.json', { with: { type: 'json' } }),
     ])
-    renderReport(buildReport(recording))
+    renderReport(buildReport(recording), recording, buildReport)
     put('example-status', '')
     byId('starting-point').hidden = false
     byId('starting-title').focus()
@@ -48,7 +40,8 @@ button.addEventListener('click', async () => {
   }
 })
 
-function renderReport({ startingPoint, source }) {
+function renderReport(report, recording, buildReport) {
+  const { startingPoint, source } = report
   const {
     lowerPrice, upperPrice, currentPrice, rangeStatus, solBalance,
     usdcBalance, valueUsdc, solExposure, solExposureUsdc, uncollectedFees,
@@ -87,4 +80,5 @@ function renderReport({ startingPoint, source }) {
       item.append(link, code)
       return item
     }))
+  openScenarioCalculator(recording, report, buildReport)
 }

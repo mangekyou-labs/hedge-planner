@@ -47,8 +47,8 @@
             </div>
             <div class="price-track" aria-hidden="true"><span id="price-marker"></span></div>
             <div class="range-bounds">
-              <div><dt>Lower bound</dt><dd id="lower-price"></dd></div>
-              <div><dt>Upper bound</dt><dd id="upper-price"></dd></div>
+              <div><dt>Lower bound</dt><dd id="lower-price"></dd><dd id="lower-bound-balances" class="range-inventory"></dd></div>
+              <div><dt>Upper bound</dt><dd id="upper-price"></dd><dd id="upper-bound-balances" class="range-inventory"></dd></div>
             </div>
           </dl>
         </div>
@@ -70,6 +70,40 @@
           <a href="./fixtures/recorded-example.json" download>Download raw snapshot</a>
         </details>
       </section>
+      <div id="scenario-calculator" class="calculator" hidden>
+        <section class="surface" aria-labelledby="scenario-inputs-title">
+          <div class="surface-heading"><h2 id="scenario-inputs-title">Inputs</h2></div>
+          <form id="scenario-inputs" class="scenario-inputs" novalidate>
+            <label for="scenario-decline">SOL decline (%)
+              <input id="scenario-decline" name="declinePercent" type="number" min="0" max="100" step="any" required>
+            </label>
+            <label for="scenario-horizon">Horizon (days)
+              <input id="scenario-horizon" name="horizonDays" type="number" min="1" max="30" step="1" required>
+            </label>
+            <label for="scenario-budget">Loss budget (USDC)
+              <input id="scenario-budget" name="lossBudgetUsdc" type="number" min="0" step="any" aria-describedby="budget-example" required>
+              <span id="budget-example">Example: 3.5% of starting value</span>
+            </label>
+            <label for="scenario-cap">Collateral cap (USDC)
+              <input id="scenario-cap" name="collateralCapUsdc" type="number" min="0" step="any" aria-describedby="cap-example" required>
+              <span id="cap-example">Example: 5% of starting value</span>
+            </label>
+            <p id="scenario-error" role="status" hidden></p>
+          </form>
+        </section>
+        <section class="surface" aria-labelledby="scenario-title">
+          <div class="surface-heading">
+            <div>
+              <h2 id="scenario-title">Unhedged scenarios</h2>
+              <p id="scenario-horizon-summary"></p>
+            </div>
+          </div>
+          <div id="scenario-results" class="scenario-results">
+            <p id="budget-verdict" role="status"></p>
+            <div id="scenario-grid" class="scenario-grid"></div>
+          </div>
+        </section>
+      </div>
     </main>
   </body>
 </html>

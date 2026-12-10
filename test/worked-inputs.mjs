@@ -17,11 +17,11 @@ function encode(address, bytes) {
   return { address, owner, data: bytes.toString('base64') }
 }
 
-export function workedInputs(tick = -22000) {
+export function workedInputs(tick = -22000, liquidity = 10n ** 12n) {
   const position = Buffer.alloc(216)
   Buffer.from('aabc8fe47a40f7d0', 'hex').copy(position)
   poolBytes.copy(position, 8)
-  position.writeBigUInt64LE(10n ** 12n, 72)
+  position.writeBigUInt64LE(liquidity, 72)
   position.writeInt32LE(-24000, 88)
   position.writeInt32LE(-20000, 92)
 

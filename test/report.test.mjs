@@ -85,3 +85,65 @@ function changeByte(account, index) {
   data[index] ^= 0xff
   account.data = data.toString('base64')
 }
+
+test('opens with a seven-day decline, flat and upside report without edits', () => {
+  const { parameters, unhedged } = buildReport(workedInputs())
+  assert.equal(parameters.declinePercent, 10)
+  assert.equal(parameters.horizonDays, 7)
+  assert.equal(parameters.lossBudgetUsdc, 2217.40)
+  assert.equal(parameters.collateralCapUsdc, 3167.71)
+  assert.deepEqual(Object.keys(unhedged.scenarios), ['decline', 'flat', 'upside'])
+  assert.equal(unhedged.scenarios.decline.movePercent, -10)
+  assert.equal(unhedged.scenarios.flat.movePercent, 0)
+  assert.equal(unhedged.scenarios.upside.movePercent, 10)
+  // Independently evaluate the concentrated-liquidity formulas at 90%, 100%,
+  // and 110% of the worked pool price, with inventory floored to base units.
+  assert.ok(Math.abs(unhedged.scenarios.decline.endpointLossUsdc - 4044.34301925141) < 1e-6)
+  assert.equal(unhedged.scenarios.flat.endpointLossUsdc, 0)
+  assert.ok(Math.abs(unhedged.scenarios.upside.endpointLossUsdc - (-2374.66718418564)) < 1e-6)
+  assert.equal(unhedged.meetsLossBudget, false)
+})
+
+test('shows the inventory at each range bound and values moves that leave the range', () => {
+  const { unhedged } = buildReport(workedInputs(), { declinePercent: 25, lossBudgetUsdc: 14000 })
+  const { lower, upper } = unhedged.rangeBoundaries
+  assert.equal(lower.solBalance, 601.77180815)
+  assert.equal(lower.usdcBalance, 0)
+  assert.equal(upper.solBalance, 0)
+  assert.equal(upper.usdcBalance, 66685.551474)
+  assert.equal(unhedged.scenarios.decline.solBalance, 601.77180815)
+  assert.equal(unhedged.scenarios.decline.usdcBalance, 0)
+  assert.ok(Math.abs(unhedged.scenarios.decline.endpointLossUsdc - 13340.052370244444) < 1e-6)
+  assert.equal(unhedged.scenarios.upside.solBalance, 0)
+  assert.equal(unhedged.scenarios.upside.usdcBalance, 66685.551474)
+  assert.ok(Math.abs(unhedged.scenarios.upside.endpointLossUsdc - (-3331.3354977118356)) < 1e-6)
+  assert.equal(unhedged.meetsLossBudget, true)
+})
+
+test('limits horizon to 1–30 whole days and preserves independent budget and cap edits', () => {
+  const assumptions = { declinePercent: 12.5, lossBudgetUsdc: 42.75, collateralCapUsdc: 99.25 }
+  for (const horizonDays of [1, 30]) {
+    const { parameters } = buildReport(workedInputs(), { ...assumptions, horizonDays })
+    assert.deepEqual(parameters, { ...assumptions, horizonDays })
+  }
+  for (const horizonDays of [0, 1.5, 31, '7']) {
+    assert.throws(() => buildReport(workedInputs(), { ...assumptions, horizonDays }), { code: 'INVALID_HORIZON' })
+  }
+})
+
+test('rejects scenario inputs that cannot describe valid prices or USDC amounts', () => {
+  const inputs = workedInputs()
+  for (const declinePercent of [-1, 100, Infinity]) {
+    assert.throws(() => buildReport(inputs, { declinePercent }), { code: 'INVALID_DECLINE' })
+  }
+  assert.throws(() => buildReport(inputs, { lossBudgetUsdc: -1 }), { code: 'INVALID_LOSS_BUDGET' })
+  assert.throws(() => buildReport(inputs, { collateralCapUsdc: NaN }), { code: 'INVALID_COLLATERAL_CAP' })
+})
+
+test('a 2,000 USDC LP position opens with example inputs of 70 and 100 USDC', () => {
+  // Scale the worked 63,354.215976 example's fixed liquidity to 2,000 USDC.
+  const { startingPoint, parameters } = buildReport(workedInputs(-22000, 31568538402n))
+  assert.ok(Math.abs(startingPoint.valueUsdc - 2000) < 0.005)
+  assert.equal(parameters.lossBudgetUsdc, 70)
+  assert.equal(parameters.collateralCapUsdc, 100)
+})
