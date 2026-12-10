@@ -2,12 +2,12 @@ import { amount, number } from './display.mjs'
 import { renderHedgeDetails, formatUsdc } from './hedge-ui.mjs'
 
 const byId = (id) => document.getElementById(id)
+const put = (id, value) => { byId(id).textContent = value }
 const fields = {
   INVALID_DECLINE: 'scenario-decline',
   INVALID_HORIZON: 'scenario-horizon',
   INVALID_LOSS_BUDGET: 'scenario-budget',
   INVALID_COLLATERAL_CAP: 'scenario-cap',
-  INVALID_HEDGE_SIZE: 'scenario-hedge-size',
 }
 
 export function openScenarioCalculator(recording, report, buildReport) {
@@ -52,6 +52,7 @@ export function openScenarioCalculator(recording, report, buildReport) {
       }
       errorMessage.textContent = input ? error.message : 'The scenarios could not be calculated.'
       errorMessage.hidden = false
+      byId('sizing-result').hidden = true
       byId('scenario-results').hidden = true
       byId('hedge-details').hidden = true
       byId('scenario-horizon-summary').textContent = ''
@@ -59,15 +60,11 @@ export function openScenarioCalculator(recording, report, buildReport) {
   }
 }
 
-function renderScenarios({ parameters, unhedged, hedged }) {
+function renderScenarios({ parameters, unhedged, hedged, sizing }) {
   const { horizonDays } = parameters
   byId('scenario-horizon-summary').textContent =
     `After ${horizonDays} ${horizonDays === 1 ? 'day' : 'days'} · Assumes zero future LP fee income.`
-  const verdict = byId('budget-verdict')
-  verdict.textContent = unhedged.meetsLossBudget
-    ? 'The LP position alone meets the loss budget.'
-    : 'The LP position alone exceeds the loss budget.'
-  verdict.dataset.met = unhedged.meetsLossBudget
+  renderSizing(sizing, parameters.lossBudgetUsdc)
 
   byId('scenario-grid').replaceChildren(...Object.entries(unhedged.scenarios).map(([scenario, outcome]) => {
     const row = document.createElement('tr')
@@ -120,4 +117,46 @@ function setLoss(cell, loss) {
   const label = document.createElement('small')
   label.textContent = 'Endpoint loss'
   cell.append(value, label)
+}
+
+const constraintLabels = {
+  'minimum-collateral': 'Entry minimum requires 10 USDC in collateral after opening fees.',
+  'maximum-leverage': 'The collateral cap would put some budget-meeting hedges above 250× leverage.',
+  'upside-survival': 'Upside survival excludes hedges that could meet the decline loss budget.',
+  'collateral-cap': 'A higher collateral cap could improve protection.',
+  'minimum-leverage': 'The 1.1× minimum leverage limits how much collateral can back a hedge.',
+  'exposure-ceiling': 'The hedge size is capped at the LP position’s current SOL exposure.',
+  'loss-budget': 'The modeled hedge costs and endpoint gains leave the loss budget out of reach.',
+}
+
+function renderSizing(sizing, budget) {
+  const content = byId('sizing-result')
+  content.hidden = false
+  content.dataset.status = sizing.status
+  const unavailable = sizing.status === 'unavailable'
+  const feasible = sizing.status === 'feasible'
+  const zero = sizing.sizeUsd === 0
+  const verdict = unavailable ? 'Sizing unavailable'
+    : feasible ? (zero ? 'No hedge needed' : 'Smallest feasible hedge')
+      : (zero ? 'Loss budget unattainable' : 'Best surviving hedge')
+  put('sizing-verdict', verdict)
+  put('sizing-size', unavailable ? '' : `${number(sizing.sizeUsd)} USD`)
+  put('sizing-loss', formatUsdc(sizing.endpointLossUsdc))
+  put('sizing-budget', formatUsdc(budget))
+  put('sizing-gap', formatUsdc(sizing.gapUsdc))
+  byId('sizing-gap-metric').hidden = unavailable || feasible
+  const bestWithCollateral = sizing.sufficientCollateralLossUsdc
+  let explanation = sizing.reason ?? ''
+  if (feasible) {
+    explanation = zero ? 'The LP position alone meets the decline loss budget.'
+      : 'Meets the decline loss budget and survives the matching SOL rally at the horizon.'
+  } else if (Number.isFinite(bestWithCollateral)) {
+    explanation = `Even with sufficient collateral, the best modeled loss within the SOL exposure ceiling is ${formatUsdc(bestWithCollateral)}. Raising the cap alone cannot meet the budget.`
+  }
+  put('sizing-explanation', explanation)
+  byId('sizing-constraints').replaceChildren(...(sizing.constraints ?? []).map((code) => {
+    const item = document.createElement('li')
+    item.textContent = constraintLabels[code]
+    return item
+  }))
 }

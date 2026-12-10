@@ -94,6 +94,7 @@ function feeQuote(conditions, sizeMicros) {
       additiveUsdc: inUsdc(additive),
       capDiscountUsdc: inUsdc(uncapped - charged),
       totalUsdc: inUsdc(charged),
+      rateBps: charged.toString(),
     }
   }
 
@@ -110,6 +111,7 @@ function feeQuote(conditions, sizeMicros) {
     maxFeeBps: Number(cap),
     imbalanceUsdc: impact.imbalance === undefined ? null : Number(impact.imbalance) / USD_MICROS,
     liquidationCloseUsdc: inUsdc(close + linear),
+    liquidationCloseBps: (close + linear).toString(),
   }
 }
 
@@ -203,8 +205,10 @@ function quoteFees(venue, sizeMicros) {
 }
 
 export function quoteHedge(venue, requestedSizeUsd, collateralCapUsdc) {
-  const sizeMicros = BigInt(Math.round(requestedSizeUsd * USD_MICROS))
-  const sizeUsd = Number(sizeMicros) / USD_MICROS
+  const sizeMicros = Number.isSafeInteger(requestedSizeUsd)
+    ? BigInt(requestedSizeUsd) * BigInt(USD_MICROS)
+    : BigInt(Math.round(requestedSizeUsd * USD_MICROS))
+  const sizeUsd = Number.isSafeInteger(requestedSizeUsd) ? requestedSizeUsd : Number(sizeMicros) / USD_MICROS
   const fees = quoteFees(venue, sizeMicros)
   const { entry, borrow } = venue
   if (sizeUsd === 0) return { status: 'available', sizeUsd, entry, fees, borrow, plan: null }

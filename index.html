@@ -95,19 +95,30 @@
             </label>
             <label for="scenario-budget">Loss budget (USDC)
               <input id="scenario-budget" name="lossBudgetUsdc" type="number" min="0" step="any" aria-describedby="budget-example" required>
-              <span id="budget-example">Example: 3.5% of starting value</span>
+              <span id="budget-example">Example · 3.5% of starting value</span>
             </label>
             <label for="scenario-cap">Collateral cap (USDC)
               <input id="scenario-cap" name="collateralCapUsdc" type="number" min="0" step="any" aria-describedby="cap-example" required>
-              <span id="cap-example">Example: 5% of starting value</span>
-            </label>
-            <label for="scenario-hedge-size">Hedge size (USD)
-              <input id="scenario-hedge-size" name="hedgeSizeUsd" type="number" min="0" step="0.000001" required>
+              <span id="cap-example">Example · 5% of starting value</span>
             </label>
             <p id="scenario-error" role="status" hidden></p>
           </form>
         </section>
-        <section class="surface" aria-labelledby="scenario-title">
+        <section class="surface sizing-result" aria-labelledby="sizing-title">
+          <div class="surface-heading"><h2 id="sizing-title">Hedge sizing</h2></div>
+          <div id="sizing-result" class="sizing-content" role="status">
+            <p id="sizing-verdict"></p>
+            <p id="sizing-size" class="sizing-size"></p>
+            <dl id="sizing-metrics" class="sizing-metrics">
+              <div><dt>Decline endpoint loss</dt><dd id="sizing-loss"></dd></div>
+              <div><dt>Loss budget</dt><dd id="sizing-budget"></dd></div>
+              <div id="sizing-gap-metric"><dt>Above budget</dt><dd id="sizing-gap"></dd></div>
+            </dl>
+            <p id="sizing-explanation" class="secondary"></p>
+            <ul id="sizing-constraints"></ul>
+          </div>
+        </section>
+        <section class="surface scenario-panel" aria-labelledby="scenario-title">
           <div class="surface-heading">
             <div>
               <h2 id="scenario-title">Scenarios</h2>
@@ -115,7 +126,6 @@
             </div>
           </div>
           <div id="scenario-results" class="scenario-results">
-            <p id="budget-verdict" role="status"></p>
             <div class="scenario-grid">
               <table>
                 <thead><tr><th scope="col">Scenario</th><th scope="col">LP position alone</th><th scope="col">With hedge</th></tr></thead>

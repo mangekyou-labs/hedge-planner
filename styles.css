@@ -98,7 +98,7 @@ dd { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 
 .calculator {
   display: grid;
   grid-template-columns: minmax(19rem, .9fr) minmax(0, 1.6fr);
-  align-items: start;
+  align-items: stretch;
   gap: 1rem;
   margin-top: 1rem;
 }
@@ -120,8 +120,21 @@ dd { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 
 .scenario-inputs label span { display: block; color: var(--muted); font-size: .76rem; font-weight: 450; margin-top: .25rem; }
 #scenario-error { grid-column: 1 / -1; color: #9d351f; font-size: .9rem; }
 .scenario-inputs input[aria-invalid="true"] { border-color: #9d351f; }
-#budget-verdict { color: var(--muted); font-size: .9rem; font-weight: 650; margin-bottom: 1rem; }
-#budget-verdict[data-met="true"] { color: var(--good); }
+.sizing-result { border-top: 3px solid var(--accent); }
+.sizing-result .surface-heading { padding-block: calc(1.25rem - 2px) 1.25rem; }
+.sizing-content { padding: 1.25rem clamp(1rem, 3vw, 2rem); }
+#sizing-verdict { font-size: .9rem; font-weight: 700; color: var(--warning); }
+[data-status="feasible"] #sizing-verdict { color: var(--good); }
+.sizing-size {
+  margin-block: .2rem .9rem;
+  font: 650 clamp(1.6rem, 4vw, 2.5rem)/1.1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.sizing-size:empty, #sizing-explanation:empty, #sizing-constraints:empty { display: none; }
+.sizing-metrics { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin-block: .75rem; }
+#sizing-constraints { margin-block: .6rem 0; padding-inline-start: 1.15rem; font-size: .85rem; }
+.scenario-panel { grid-column: 1 / -1; }
 .scenario-grid table, .hedge-fee-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .88rem; }
 .scenario-grid th, .scenario-grid td, .hedge-fee-table th, .hedge-fee-table td {
   padding: .55rem .5rem; border-block-end: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere;
