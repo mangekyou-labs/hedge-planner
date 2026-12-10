@@ -1,6 +1,8 @@
 import { assessCandleWindow, selectCandleWindow } from './candles.mjs'
 import { markHedge } from './venue.mjs'
 
+const USDC_MICROS = 1_000_000
+
 export function* observedHighMarks(series, hedge) {
   const { candles, startTime, resolutionSeconds } = series
   const firstOpen = candles[0][1]
@@ -10,6 +12,39 @@ export function* observedHighMarks(series, hedge) {
     const mark = markHedge(hedge, high / firstOpen - 1, (endTime - startTime) / 3600)
     yield { startTime: time, endTime, poolHighPrice: high, ...mark }
   }
+}
+
+function firstBreach(series, hedge) {
+  for (const high of observedHighMarks(series, hedge)) {
+    if (high.breach) return high
+  }
+  return null
+}
+
+function estimateExtraCollateral(series, hedge) {
+  const { plan, fees } = hedge
+  const unavailable = { status: 'unachievable' }
+  const survives = (depositUsdc) => !firstBreach(series, {
+    ...hedge,
+    plan: { ...plan, collateralUsdc: depositUsdc - fees.open.totalUsdc },
+  })
+  if (!survives(plan.maxDepositUsdc)) return unavailable
+
+  // The breach boundary includes equality. Search whole USDC increments
+  // at token precision with the same mark test used by the original replay.
+  let low = 1
+  let high = Math.ceil((plan.maxDepositUsdc - plan.depositUsdc) * USDC_MICROS)
+  while (low < high) {
+    const mid = low + Math.floor((high - low) / 2)
+    if (survives(plan.depositUsdc + mid / USDC_MICROS)) high = mid
+    else low = mid + 1
+  }
+
+  const amountUsdc = low / USDC_MICROS
+  const depositUsdc = plan.depositUsdc + amountUsdc
+  return depositUsdc <= plan.maxDepositUsdc && survives(depositUsdc)
+    ? { status: 'available', amountUsdc }
+    : unavailable
 }
 
 function summarize(points, startValue, completed = true) {
@@ -43,14 +78,7 @@ export function replayWindow(recordedCandles, lp, hedge, { horizonDays, replayWi
   const startValue = lp.startingPoint.valueUsdc
   const currentPrice = lp.startingPoint.currentPrice
   const canReplayHedge = hedge.status === 'available' && !hedge.plan?.violations.length
-  let breach = null
-  if (canReplayHedge && hedge.sizeUsd > 0) {
-    for (const high of observedHighMarks(series, hedge)) {
-      if (!high.breach) continue
-      breach = high
-      break
-    }
-  }
+  const breach = canReplayHedge && hedge.sizeUsd > 0 ? firstBreach(series, hedge) : null
 
   const unhedged = []
   const hedged = []
@@ -73,6 +101,7 @@ export function replayWindow(recordedCandles, lp, hedge, { horizonDays, replayWi
     status: 'available',
     historicalReturn: candles.at(-1)[4] / firstOpen - 1,
     breach,
+    extraCollateral: breach ? estimateExtraCollateral(series, hedge) : null,
     unhedged: summarize(unhedged, startValue),
     hedged: canReplayHedge
       ? summarize(hedged, startValue, !breach)
