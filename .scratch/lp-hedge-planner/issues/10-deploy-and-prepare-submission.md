@@ -11,3 +11,5 @@
 - [ ] The submission write-up includes the deployed URL and walks a judge through the example, the sizing result and replay.
 - [ ] If the deadline requires a cut, defer the 90-day presets (08) first and saved-report reopening (09) second.
 - [ ] Show the real outcome of the eligible recorded window. A demo breach is optional.
+
+The Render Free Blueprint, production smoke, and [judge walkthrough](../../../docs/hackathon-submission.md) are prepared. The production request handler passed the in-process smoke and the recorded example passed Chromium checks at 375, 768 and 1280 pixels. The sandbox denied socket binding, so the local checks exercised the request handler without a bound listener. The hosted URL and deployed credential checks are pending.
