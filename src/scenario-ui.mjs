@@ -13,7 +13,7 @@ const fields = {
 
 let replayView
 
-export function openScenarioCalculator(recording, report, buildReport, sourceKind) {
+export function openScenarioCalculator(recording, report, buildReport, sourceKind, onParametersChange) {
   replayView?.close()
   const form = byId('scenario-inputs')
   const inputs = Object.values(fields).map(byId)
@@ -37,6 +37,7 @@ export function openScenarioCalculator(recording, report, buildReport, sourceKin
   }
   renderScenarios(report)
   replayView.render(report)
+  onParametersChange(report.parameters)
   byId('scenario-calculator').hidden = false
 
   form.onsubmit = (event) => event.preventDefault()
@@ -49,13 +50,17 @@ export function openScenarioCalculator(recording, report, buildReport, sourceKin
     }
     enteredParameters = {
       ...enteredParameters,
-      ...Object.fromEntries(inputs.map((input) => [input.name, input.valueAsNumber])),
+      ...Object.fromEntries(inputs.map((input) => {
+        const value = input.valueAsNumber
+        return [input.name, value === 0 ? 0 : value]
+      })),
     }
     try {
       const updated = buildReport(recording, enteredParameters)
       errorMessage.hidden = true
       renderScenarios(updated)
       replayView.render(updated)
+      onParametersChange(updated.parameters)
     } catch (error) {
       const input = fields[error.code] && byId(fields[error.code])
       if (input) {
@@ -68,6 +73,7 @@ export function openScenarioCalculator(recording, report, buildReport, sourceKin
       byId('scenario-results').hidden = true
       byId('hedge-details').hidden = true
       replayView.render(null)
+      onParametersChange(null)
       byId('scenario-horizon-summary').textContent = ''
     }
   }

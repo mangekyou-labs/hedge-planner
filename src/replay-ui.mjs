@@ -124,7 +124,9 @@ function drawCurve(ctx, points, x, y) {
 
 function sourceLink(id, url) {
   const link = byId(id)
-  if (typeof url === 'string' && url.startsWith('https://')) link.href = url
+  const analystDocs = 'https://docs.coingecko.com/reference/pool-ohlcv-contract-address'
+  const poolPage = /^https:\/\/www\.geckoterminal\.com\/solana\/pools\/[1-9A-HJ-NP-Za-km-z]{32,44}$/
+  if (url === analystDocs || (typeof url === 'string' && poolPage.test(url))) link.href = url
   else link.removeAttribute('href')
 }
 

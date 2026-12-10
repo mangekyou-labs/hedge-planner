@@ -1,15 +1,20 @@
 import { amount, number, stable } from './display.mjs'
 import { openScenarioCalculator } from './scenario-ui.mjs'
+import { buildReport } from './report.mjs'
+import { MAX_SAVED_REPORT_BYTES, readSavedReport, writeSavedReport } from './saved-report.mjs'
 
 const byId = (id) => document.getElementById(id)
 const put = (id, value) => { byId(id).textContent = value }
 const exampleButton = byId('open-example')
 const liveButton = byId('open-live')
 const refreshButton = byId('refresh-position')
+const openFileButton = byId('open-saved-report')
+const reportFile = byId('saved-report-file')
+const saveButton = byId('save-report')
 const form = byId('position-form')
 const addressInput = byId('position-address')
-let activeRecording
-let activeSource
+let activeSession
+let activeParameters
 let downloadUrl
 
 const rangeLabels = { below: 'Below range', 'in-range': 'In range', above: 'Above range' }
@@ -21,6 +26,7 @@ const accountLabels = {
 }
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
 const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' })
+const relativeTime = new Intl.RelativeTimeFormat('en-GB')
 
 form.addEventListener('submit', (event) => {
   event.preventDefault()
@@ -28,7 +34,7 @@ form.addEventListener('submit', (event) => {
 })
 
 exampleButton.addEventListener('click', () => {
-  if (activeSource === 'recorded') {
+  if (activeSession?.sourceKind === 'recorded') {
     byId('starting-title').focus()
     return
   }
@@ -36,15 +42,75 @@ exampleButton.addEventListener('click', () => {
 })
 
 byId('download-snapshot').addEventListener('click', (event) => {
-  if (!activeRecording) return
+  if (!activeSession) return
   if (downloadUrl) URL.revokeObjectURL(downloadUrl)
-  downloadUrl = URL.createObjectURL(new Blob([JSON.stringify(activeRecording)], { type: 'application/json' }))
+  downloadUrl = URL.createObjectURL(new Blob([JSON.stringify(activeSession.recording)], { type: 'application/json' }))
   event.currentTarget.href = downloadUrl
 })
 
 refreshButton.addEventListener('click', () => {
-  openPosition({ address: activeRecording.accounts.position.address, action: refreshButton })
+  openPosition({ address: activeSession.recording.accounts.position.address, action: refreshButton })
 })
+
+openFileButton.addEventListener('click', () => reportFile.click())
+reportFile.addEventListener('change', () => {
+  const [file] = reportFile.files
+  reportFile.value = ''
+  if (file) openSavedReport(file)
+})
+
+setOpening(false)
+
+saveButton.addEventListener('click', () => {
+  if (!activeSession || !activeParameters) return
+  const { recording, captureKind } = activeSession
+  const contents = writeSavedReport(recording, activeParameters, captureKind)
+  const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `lp-hedge-report-${recording.slot}.json`
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+})
+
+function setOpening(opening) {
+  for (const button of [exampleButton, liveButton, refreshButton, openFileButton, reportFile]) {
+    button.disabled = opening
+  }
+  if (opening) form.setAttribute('aria-busy', 'true')
+  else form.removeAttribute('aria-busy')
+  saveButton.disabled = opening || !activeParameters
+}
+
+async function openSavedReport(file) {
+  put('example-status', 'Opening saved report…')
+  put('refresh-status', '')
+  addressInput.removeAttribute('aria-invalid')
+  setOpening(true)
+  try {
+    if (file.size > MAX_SAVED_REPORT_BYTES) {
+      put('example-status', 'The saved report file is too large.')
+      return
+    }
+    const { recording, parameters, captureKind } = readSavedReport(await file.text())
+    const report = buildReport(recording, parameters)
+    renderReport(report, recording, 'saved', captureKind)
+    put('example-status', 'Saved report opened offline.')
+  } catch (error) {
+    put('example-status', error.name === 'RecordedInputsError' ? error.message : 'The saved report could not be opened.')
+  } finally {
+    setOpening(false)
+  }
+}
+
+function recordingAge(fetchedAt) {
+  const ageSeconds = Math.floor((Date.now() - Date.parse(fetchedAt)) / 1000)
+  if (ageSeconds < 0) return 'The recording time is in the future.'
+  for (const [unit, seconds] of [['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]]) {
+    if (ageSeconds >= seconds) return `Recorded ${relativeTime.format(-Math.floor(ageSeconds / seconds), unit)}.`
+  }
+  return 'Recorded just now.'
+}
 
 async function openPosition({ address, action }) {
   const sourceKind = address === undefined ? 'recorded' : 'live'
@@ -58,19 +124,13 @@ async function openPosition({ address, action }) {
   addressInput.removeAttribute('aria-invalid')
   put(statusId, message)
   put(action.id, busyLabel)
-  for (const button of [exampleButton, liveButton, refreshButton]) button.disabled = true
-  form.setAttribute('aria-busy', 'true')
+  setOpening(true)
   try {
-    const [{ buildReport }, recording] = await Promise.all([
-      import('./report.mjs'),
-      sourceKind === 'live'
-        ? loadLivePosition(address)
-        : import('../fixtures/recorded-example.json', { with: { type: 'json' } }).then((module) => module.default),
-    ])
-    renderReport(buildReport(recording), recording, buildReport, sourceKind)
+    const recording = sourceKind === 'live'
+      ? await loadLivePosition(address)
+      : (await import('../fixtures/recorded-example.json', { with: { type: 'json' } })).default
+    renderReport(buildReport(recording), recording, sourceKind)
     put(statusId, '')
-    byId('starting-point').hidden = false
-    byId('starting-title').focus()
   } catch (error) {
     let message = sourceKind === 'live'
       ? 'Solana could not be reached. Try again or open the recorded example.'
@@ -83,9 +143,8 @@ async function openPosition({ address, action }) {
     }
     put(statusId, message)
   } finally {
-    form.removeAttribute('aria-busy')
     put(action.id, initialLabel)
-    for (const button of [exampleButton, liveButton, refreshButton]) button.disabled = false
+    setOpening(false)
   }
 }
 
@@ -101,12 +160,13 @@ async function loadLivePosition(address) {
   throw error
 }
 
-function renderReport(report, recording, buildReport, sourceKind) {
+function renderReport(report, recording, sourceKind, captureKind = sourceKind) {
   const { startingPoint, source } = report
-  activeRecording = recording
-  activeSource = sourceKind
+  activeSession = { recording, sourceKind, captureKind }
 
   byId('stale-capture').hidden = source.freshnessAtCapture !== 'stale'
+  byId('recording-age').hidden = sourceKind !== 'saved'
+  if (sourceKind === 'saved') put('recording-age', recordingAge(source.fetchedAt))
   const {
     lowerPrice, upperPrice, currentPrice, rangeStatus, solBalance,
     usdcBalance, valueUsdc, solExposure, solExposureUsdc, uncollectedFees,
@@ -127,7 +187,7 @@ function renderReport(report, recording, buildReport, sourceKind) {
     ? `${amount(uncollectedFees.sol, currentPrice, 'SOL', 9)} + ${amount(uncollectedFees.usdc, 1, 'USDC', 6)}`
     : `Unavailable. ${uncollectedFees.reason}`)
 
-  const sourceLabel = sourceKind === 'live' ? 'Live snapshot' : 'Recorded example'
+  const sourceLabel = captureKind === 'live' ? 'Live snapshot' : 'Recorded example'
   put('capture-summary', `${sourceLabel} · Slot ${number(source.slot)} · ${date.format(new Date(source.fetchedAt))}`)
   put('slot', number(source.slot))
   put('block-time', `${dateTime.format(source.blockTime * 1000)} UTC`)
@@ -146,5 +206,10 @@ function renderReport(report, recording, buildReport, sourceKind) {
       item.append(link, code)
       return item
     }))
-  openScenarioCalculator(recording, report, buildReport, sourceKind)
+  openScenarioCalculator(recording, report, buildReport, sourceKind, (parameters) => {
+    activeParameters = parameters
+    saveButton.disabled = openFileButton.disabled || !parameters
+  })
+  byId('starting-point').hidden = false
+  byId('starting-title').focus()
 }
