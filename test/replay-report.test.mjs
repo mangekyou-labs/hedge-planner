@@ -69,6 +69,52 @@ test('stops at the preceding close when the next high reaches maintenance with e
   closeTo(replay.hedged.worstDrawdownUsdc, 12.643496, 0.000005)
 })
 
+test('adds one micro-USDC when the worst observed high reaches maintenance exactly', () => {
+  const { inputs } = workedReplay()
+  const report = buildReport(inputs, hedge)
+  assert.deepEqual(report.replay.extraCollateral, { status: 'available', amountUsdc: 0.000001 })
+  assert.equal(report.hedged.plan.depositUsdc, 103.50)
+  assert.ok(report.replay.breach)
+  assert.equal(report.replay.hedged.endpointLossUsdc, null)
+
+  const adjusted = buildReport(inputs, { ...hedge, collateralCapUsdc: 103.500001 })
+  assert.equal(adjusted.replay.breach, null)
+  assert.equal(adjusted.replay.extraCollateral, null)
+  assert.equal(adjusted.hedged.sizeUsd, report.hedged.sizeUsd)
+})
+
+test('estimates the smallest increment for every traded high through the end of the window', () => {
+  const { inputs, series } = workedReplay()
+  series.candles[94][2] = 200
+  series.candles[94][5] = 0
+  series.candles[95][2] = 110
+  const { replay } = buildReport(inputs, hedge)
+
+  assert.equal(replay.breach.startTime, startTime + 47 * 900)
+  // The final 10% high has 0.20 USDC of borrow, 0.10 more than the
+  // first breach. Exactly 0.10 extra still leaves collateral at maintenance.
+  assert.deepEqual(replay.extraCollateral, { status: 'available', amountUsdc: 0.100001 })
+  const atMaintenance = buildReport(inputs, { ...hedge, collateralCapUsdc: 103.60 })
+  assert.equal(atMaintenance.replay.breach.startTime, startTime + 95 * 900)
+  const adjusted = buildReport(inputs, { ...hedge, collateralCapUsdc: 103.600001 })
+  assert.equal(adjusted.replay.breach, null)
+})
+
+test('a high requiring more deposit than 1.1× leverage allows is unachievable', () => {
+  const { inputs, series } = workedReplay()
+  series.candles[95][2] = 192
+  const { replay } = buildReport(inputs, hedge)
+  assert.deepEqual(replay.extraCollateral, { status: 'unachievable' })
+  assert.equal(replay.breach.startTime, startTime + 47 * 900)
+  assert.equal(replay.hedged.points.at(-1).time, replay.breach.startTime)
+
+  // A 92% high requires more than 923.60 USDC gross deposit.
+  // The gross ceiling at 1.1× leverage is 1000 ÷ 1.1, or about 909.09 USDC.
+  const atCeiling = buildReport(inputs, { ...hedge, collateralCapUsdc: 1000 })
+  assert.equal(atCeiling.replay.breach.startTime, startTime + 95 * 900)
+  assert.deepEqual(atCeiling.replay.extraCollateral, { status: 'unachievable' })
+})
+
 test('skips a filled interval’s high and preserves both completed curves', () => {
   const { inputs, series } = workedReplay()
   series.candles[47][5] = 0
