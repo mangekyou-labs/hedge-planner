@@ -4,14 +4,16 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "npm run build && node scripts/serve.mjs",
+    "dev": "npm run build && node --env-file-if-exists=.env scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "smoke:mainnet": "node --env-file-if-exists=.env scripts/smoke-mainnet.mjs"
   },
   "imports": {
     "#whirlpools-core": "@orca-so/whirlpools-core"
   },
   "dependencies": {
-    "@orca-so/whirlpools-core": "3.1.0"
+    "@orca-so/whirlpools-core": "3.1.0",
+    "@solana/kit": "6.9.0"
   }
 }

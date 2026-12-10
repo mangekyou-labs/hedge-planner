@@ -14,8 +14,20 @@ export function quoteUncollectedFees(lp, accounts) {
       .filter(Boolean).join(' and ')
     return { status: 'unavailable', reason: `The ${missing} tick array data is missing.` }
   }
-  const lower = readTick(accounts.tickArrayLower, lp, lp.lowerTick)
-  const upper = readTick(accounts.tickArrayUpper, lp, lp.upperTick)
+  const ticks = [
+    [accounts.tickArrayLower, lp.lowerTick, 'Lower'],
+    [accounts.tickArrayUpper, lp.upperTick, 'Upper'],
+  ].map(([account, index, bound]) => {
+    try {
+      return { tick: readTick(account, lp, index, `${bound} tick array`) }
+    } catch (error) {
+      if (!(error instanceof RecordedInputsError)) throw error
+      return { reason: error.message }
+    }
+  })
+  const problems = ticks.flatMap(({ reason }) => reason ? [reason] : [])
+  if (problems.length) return { status: 'unavailable', reason: problems.join(' ') }
+  const [{ tick: lower }, { tick: upper }] = ticks
   const { pool, position } = lp
 
   let quote
@@ -47,38 +59,38 @@ export function quoteUncollectedFees(lp, accounts) {
       lower, upper,
     )
   } catch {
-    throw new RecordedInputsError('INVALID_FEE_GROWTH', 'The snapshot contains inconsistent Orca fee growth.')
+    return { status: 'unavailable', reason: 'The snapshot contains inconsistent Orca fee growth.' }
   }
   const sol = Number(quote.feeOwedA) / 1e9
   const usdc = Number(quote.feeOwedB) / 1e6
   return { status: 'available', sol, usdc, valueUsdc: sol * lp.startingPoint.currentPrice + usdc }
 }
 
-function readTick(account, lp, tickIndex) {
-  const data = readAccount(account, 'Tick array', ORCA_PROGRAM)
+function readTick(account, lp, tickIndex, label) {
+  const data = readAccount(account, label, ORCA_PROGRAM)
   const fixed = discriminatorIs(data, FIXED_ARRAY)
   const dynamic = discriminatorIs(data, DYNAMIC_ARRAY)
-  requireValid(fixed || dynamic, 'INVALID_DISCRIMINATOR', 'Tick array account has the wrong discriminator.')
+  requireValid(fixed || dynamic, 'INVALID_DISCRIMINATOR', `${label} account has the wrong discriminator.`)
   requireValid(
     fixed ? data.byteLength === 9988 : data.byteLength >= 148 && data.byteLength <= 10004,
-    'INVALID_ACCOUNT_LENGTH', 'Tick array account has the wrong data length.',
+    'INVALID_ACCOUNT_LENGTH', `${label} account has the wrong data length.`,
   )
   requireValid(
     readAddress(data, fixed ? 9956 : 12) === lp.poolAddress,
-    'TICK_ARRAY_WHIRLPOOL_MISMATCH', 'Tick array links to a different Whirlpool.',
+    'TICK_ARRAY_WHIRLPOOL_MISMATCH', `${label} links to a different Whirlpool.`,
   )
   const start = data.getInt32(8, true)
   const index = (tickIndex - start) / lp.tickSpacing
   requireValid(
     Number.isInteger(index) && index >= 0 && index < TICKS_PER_ARRAY
       && start === Math.floor(tickIndex / (lp.tickSpacing * TICKS_PER_ARRAY)) * lp.tickSpacing * TICKS_PER_ARRAY,
-    'TICK_OUTSIDE_ARRAY', 'The LP position tick is outside its tick array.',
+    'TICK_OUTSIDE_ARRAY', `The LP position tick is outside the ${label.toLowerCase()}.`,
   )
   const tagOffset = fixed ? 12 + index * 113 : dynamicTickOffset(data, index)
   const tag = data.getUint8(tagOffset)
   requireValid(
     tag <= 1 && (tag === 1 || lp.liquidity === 0n),
-    'INVALID_TICK', 'Tick array contains an invalid or uninitialized range tick.',
+    'INVALID_TICK', `${label} contains an invalid or uninitialized range tick.`,
   )
   const offset = tagOffset + 1
   return {

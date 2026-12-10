@@ -3,7 +3,14 @@ import { openScenarioCalculator } from './scenario-ui.mjs'
 
 const byId = (id) => document.getElementById(id)
 const put = (id, value) => { byId(id).textContent = value }
-const button = byId('open-example')
+const exampleButton = byId('open-example')
+const liveButton = byId('open-live')
+const refreshButton = byId('refresh-position')
+const form = byId('position-form')
+const addressInput = byId('position-address')
+let activeRecording
+let activeSource
+let downloadUrl
 
 const rangeLabels = { below: 'Below range', 'in-range': 'In range', above: 'Above range' }
 const accountLabels = {
@@ -15,33 +22,86 @@ const accountLabels = {
 const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' })
 const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC' })
 
-button.addEventListener('click', async () => {
-  if (!byId('starting-point').hidden) {
+form.addEventListener('submit', (event) => {
+  event.preventDefault()
+  openPosition({ address: addressInput.value.trim(), action: liveButton })
+})
+
+exampleButton.addEventListener('click', () => {
+  if (activeSource === 'recorded') {
     byId('starting-title').focus()
     return
   }
-  button.disabled = true
-  put('example-status', 'Opening recorded example…')
+  openPosition({ action: exampleButton })
+})
+
+refreshButton.addEventListener('click', () => {
+  openPosition({ address: activeRecording.accounts.position.address, action: refreshButton })
+})
+
+async function openPosition({ address, action }) {
+  const sourceKind = address === undefined ? 'recorded' : 'live'
+  const refresh = action === refreshButton
+  const statusId = refresh ? 'refresh-status' : 'example-status'
+  const initialLabel = action.textContent
+  const busyLabel = refresh ? 'Refreshing…' : 'Opening…'
+  const message = sourceKind === 'live' ? 'Reading Solana mainnet…' : 'Opening recorded example…'
+  put('example-status', '')
+  put('refresh-status', '')
+  addressInput.removeAttribute('aria-invalid')
+  put(statusId, message)
+  put(action.id, busyLabel)
+  for (const button of [exampleButton, liveButton, refreshButton]) button.disabled = true
+  form.setAttribute('aria-busy', 'true')
   try {
-    const [{ buildReport }, { default: recording }] = await Promise.all([
+    const [{ buildReport }, recording] = await Promise.all([
       import('./report.mjs'),
-      import('../fixtures/recorded-example.json', { with: { type: 'json' } }),
+      sourceKind === 'live'
+        ? loadLivePosition(address)
+        : import('../fixtures/recorded-example.json', { with: { type: 'json' } }).then((module) => module.default),
     ])
-    renderReport(buildReport(recording), recording, buildReport)
-    put('example-status', '')
+    renderReport(buildReport(recording), recording, buildReport, sourceKind)
+    put(statusId, '')
     byId('starting-point').hidden = false
     byId('starting-title').focus()
   } catch (error) {
-    put('example-status', error?.name === 'RecordedInputsError'
-      ? error.message
-      : 'The recorded example could not be opened. Try again.')
+    let message = sourceKind === 'live'
+      ? 'Solana could not be reached. Try again or open the recorded example.'
+      : 'The recorded example could not be opened. Try again.'
+    if (['RecordedInputsError', 'PositionRequestError'].includes(error?.name)) message = error.message
+    if (refresh) message += ' The current snapshot remains available below.'
+    if (action === liveButton && error?.code && error.code !== 'POSITION_CHANGED') {
+      addressInput.setAttribute('aria-invalid', 'true')
+      addressInput.focus()
+    }
+    put(statusId, message)
   } finally {
-    button.disabled = false
+    form.removeAttribute('aria-busy')
+    put(action.id, initialLabel)
+    for (const button of [exampleButton, liveButton, refreshButton]) button.disabled = false
   }
-})
+}
 
-function renderReport(report, recording, buildReport) {
+async function loadLivePosition(address) {
+  const response = await fetch(`./api/position?${new URLSearchParams({ address })}`, {
+    signal: AbortSignal.timeout(15_000),
+  })
+  const body = await response.json()
+  if (response.ok) return body
+  const error = new Error(typeof body.error === 'string' ? body.error : 'The live snapshot could not be opened.')
+  error.name = 'PositionRequestError'
+  error.code = body.code
+  throw error
+}
+
+function renderReport(report, recording, buildReport, sourceKind) {
   const { startingPoint, source } = report
+  activeRecording = recording
+  activeSource = sourceKind
+  if (downloadUrl) URL.revokeObjectURL(downloadUrl)
+  downloadUrl = URL.createObjectURL(new Blob([JSON.stringify(recording)], { type: 'application/json' }))
+  byId('download-snapshot').href = downloadUrl
+  byId('stale-capture').hidden = source.freshnessAtCapture !== 'stale'
   const {
     lowerPrice, upperPrice, currentPrice, rangeStatus, solBalance,
     usdcBalance, valueUsdc, solExposure, solExposureUsdc, uncollectedFees,
@@ -62,7 +122,8 @@ function renderReport(report, recording, buildReport) {
     ? `${amount(uncollectedFees.sol, currentPrice, 'SOL', 9)} + ${amount(uncollectedFees.usdc, 1, 'USDC', 6)}`
     : `Unavailable. ${uncollectedFees.reason}`)
 
-  put('capture-summary', `Slot ${number(source.slot)} · Recorded ${date.format(new Date(source.fetchedAt))}`)
+  const sourceLabel = sourceKind === 'live' ? 'Live snapshot' : 'Recorded example'
+  put('capture-summary', `${sourceLabel} · Slot ${number(source.slot)} · ${date.format(new Date(source.fetchedAt))}`)
   put('slot', number(source.slot))
   put('block-time', `${dateTime.format(source.blockTime * 1000)} UTC`)
   put('fetched-at', `${dateTime.format(new Date(source.fetchedAt))} UTC`)
