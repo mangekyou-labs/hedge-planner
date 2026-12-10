@@ -122,18 +122,24 @@ dd { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 
 .scenario-inputs input[aria-invalid="true"] { border-color: #9d351f; }
 #budget-verdict { color: var(--muted); font-size: .9rem; font-weight: 650; margin-bottom: 1rem; }
 #budget-verdict[data-met="true"] { color: var(--good); }
-.scenario-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
-.scenario-grid > div { padding: .75rem; background: #f9fbfe; border: 1px solid var(--line); border-radius: .45rem; }
-.scenario-grid h3 { font: 650 .82rem/1.35 var(--mono); font-variant-numeric: tabular-nums; margin: 0 0 .75rem; }
-.scenario-grid dd { font-size: .86rem; }
-.scenario-grid dd:first-of-type { font-size: 1rem; font-weight: 700; }
-.scenario-grid dd + dt { margin-top: .5rem; }
+.scenario-grid table, .hedge-fee-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .88rem; }
+.scenario-grid th, .scenario-grid td, .hedge-fee-table th, .hedge-fee-table td {
+  padding: .55rem .5rem; border-block-end: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere;
+}
+.scenario-grid th:first-child { width: 25%; }
+.scenario-grid thead, .hedge-fee-table thead { background: var(--accent-tint); }
+.scenario-grid small { display: block; margin-top: .15rem; color: var(--muted); font-weight: 450; }
+.scenario-loss, .hedge-fee-table td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.scenario-loss { font-weight: 700; }
+.hedge-details { grid-column: 1 / -1; }
+.hedge-economics { display: grid; gap: .75rem; padding: 1.25rem clamp(1rem, 3vw, 2rem); }
+.hedge-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem 1rem; }
+.hedge-fee-table caption { text-align: left; padding-block: .4rem; font-weight: 650; }
+.hedge-economics summary { padding-block: .55rem; min-height: 44px; cursor: pointer; font-weight: 650; }
+.hedge-warning { color: #9d351f; }
 
 @media (max-width: 56rem) {
   .calculator { grid-template-columns: 1fr; }
-}
-@media (max-width: 33rem) {
-  .scenario-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 20rem) {
   .scenario-inputs { grid-template-columns: 1fr; }

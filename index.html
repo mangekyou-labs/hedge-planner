@@ -101,20 +101,34 @@
               <input id="scenario-cap" name="collateralCapUsdc" type="number" min="0" step="any" aria-describedby="cap-example" required>
               <span id="cap-example">Example: 5% of starting value</span>
             </label>
+            <label for="scenario-hedge-size">Hedge size (USD)
+              <input id="scenario-hedge-size" name="hedgeSizeUsd" type="number" min="0" step="0.000001" required>
+            </label>
             <p id="scenario-error" role="status" hidden></p>
           </form>
         </section>
         <section class="surface" aria-labelledby="scenario-title">
           <div class="surface-heading">
             <div>
-              <h2 id="scenario-title">Unhedged scenarios</h2>
+              <h2 id="scenario-title">Scenarios</h2>
               <p id="scenario-horizon-summary"></p>
             </div>
           </div>
           <div id="scenario-results" class="scenario-results">
             <p id="budget-verdict" role="status"></p>
-            <div id="scenario-grid" class="scenario-grid"></div>
+            <div class="scenario-grid">
+              <table>
+                <thead><tr><th scope="col">Scenario</th><th scope="col">LP position alone</th><th scope="col">With hedge</th></tr></thead>
+                <tbody id="scenario-grid"></tbody>
+              </table>
+            </div>
           </div>
+        </section>
+        <section id="hedge-details" class="surface hedge-details" aria-labelledby="hedge-details-title" hidden>
+          <div class="surface-heading">
+            <div><h2 id="hedge-details-title">Hedge costs and collateral</h2><p id="hedge-entry"></p></div>
+          </div>
+          <div id="hedge-economics" class="hedge-economics"></div>
         </section>
       </div>
     </main>

@@ -15,18 +15,24 @@
 
 **Blocked by:** 03.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Each fee component and the cap match worked examples at $500, $5k and $50k, and at a size where the cap binds.
-- [ ] The borrow rate matches worked examples on both sides of the target utilization. Carry over the horizon and flat-case carry are correct.
-- [ ] The borrow break-even (the cumulative cost at which the loss budget is exceeded) is correct.
-- [ ] The liquidation price and condition match a worked example. A mark exactly at maintenance counts as a breach under the planner convention.
-- [ ] Collateral is capped at size ÷ 1.1. Sizes that break the 250x, 1.1x or $10 limits are flagged, labelled as interface limits.
-- [ ] Fresh, stale, malformed and divergent oracle fixtures each produce the correct entry price and label.
-- [ ] Changing the collateral cap does not change the starting LP position value.
-- [ ] A flat scenario preserves the Whirlpool LP valuation and gives zero hedge trading P&L before costs even when the accepted oracle entry differs. With fallback both start at the Whirlpool price.
-- [ ] Label future closing fees as estimates at recorded venue conditions and show their components. An unavailable additive impact estimate disables dependent sizing verdicts while preserving LP-alone results.
-- [ ] Display the omitted minimum-interest fee beside the borrow estimate at every horizon.
-- [ ] Use six-decimal USD size units for linear impact. Verify rounding and the fee cap against independently worked amounts.
-- [ ] Check the active impact-ring entries and their ordering before using recorded imbalance. If skew cannot be established, identify the missing estimate and withhold dependent results.
-- [ ] Compare oracle publish time to snapshot block time using the 30-second freshness limit. Display the price source and specific fallback reason.
+- [x] Each fee component and the cap match worked examples at $500, $5k and $50k, and at a size where the cap binds.
+- [x] The borrow rate matches worked examples on both sides of the target utilization. Carry over the horizon and flat-case carry are correct.
+- [x] The borrow break-even (the cumulative cost at which the loss budget is exceeded) is correct.
+- [x] The liquidation price and condition match a worked example. A mark exactly at maintenance counts as a breach under the planner convention.
+- [x] Collateral is capped at size ÷ 1.1. Sizes that break the 250x, 1.1x or $10 limits are flagged, labelled as interface limits.
+- [x] Fresh, stale, malformed and divergent oracle fixtures each produce the correct entry price and label.
+- [x] Changing the collateral cap does not change the starting LP position value.
+- [x] A flat scenario preserves the Whirlpool LP valuation and gives zero hedge trading P&L before costs even when the accepted oracle entry differs. With fallback both start at the Whirlpool price.
+- [x] Label future closing fees as estimates at recorded venue conditions and show their components. An unavailable additive impact estimate disables dependent sizing verdicts while preserving LP-alone results.
+- [x] Display the omitted minimum-interest fee beside the borrow estimate at every horizon.
+- [x] Use six-decimal USD size units for linear impact. Verify rounding and the fee cap against independently worked amounts.
+- [x] Check the active impact-ring entries and their ordering before using recorded imbalance. If skew cannot be established, identify the missing estimate and withhold dependent results.
+- [x] Compare oracle publish time to snapshot block time using the 30-second freshness limit. Display the price source and specific fallback reason.
+
+## Answer
+
+The Calculator compares the LP position alone with a fixed hedge entered in USD. It shows separate open and estimated close fee components, collateral after opening fees, Jupiter interface limits, the horizon liquidation price, and the borrow inputs and costs. Unavailable additive impact leaves the LP outcomes, base and linear fees, and borrow figures visible when those inputs are available.
+
+The report-builder tests use independent fee and borrow examples, a signed impact ring crossing a circular boundary, and a mark exactly at maintenance. The recorded example's Calculator passed a DOM interaction smoke test. Chromium and local HTTP binding were blocked by the sandbox, so responsive browser rendering remains unverified.

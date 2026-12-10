@@ -145,6 +145,9 @@ test('ages signed impact buckets by Unix second across the circular boundary', (
   const { hedged, unhedged } = buildReport({ ...inputs, blockTime: 118 }, { hedgeSizeUsd: 500 })
   assert.equal(hedged.status, 'unavailable')
   assert.match(hedged.reason, /Additive impact.*invalid update time/)
+  assert.equal(hedged.fees.open.baseUsdc, 0.30)
+  assert.equal(hedged.fees.close.linearUsdc, 0.05)
+  assert.equal(hedged.fees.close.totalUsdc, undefined)
   assert.ok(hedged.borrow.horizonCarryUsdc > 0)
   assert.equal(unhedged.scenarios.flat.endpointLossUsdc, 0)
 })
@@ -195,4 +198,16 @@ test('counts the exact planned maintenance price as a breach with end-of-horizon
   closeTo(hedged.scenarios.upside.remainingCollateralUsdc, 2)
   assert.equal(hedged.scenarios.upside.breach, true)
   assert.equal(hedged.scenarios.flat.breach, false)
+})
+
+test('unavailable borrow leaves independent fees, collateral and LP outcomes available', () => {
+  const inputs = venueInputs()
+  delete inputs.accounts.usdcCustody
+  const { hedged, unhedged } = buildReport(inputs, { hedgeSizeUsd: 500, collateralCapUsdc: 50 })
+  assert.equal(hedged.status, 'unavailable')
+  assert.match(hedged.reason, /USDC custody account is missing/)
+  assert.equal(hedged.scenarios, undefined)
+  assert.equal(hedged.fees.close.totalUsdc, 0.55)
+  assert.equal(hedged.plan.collateralUsdc, 49.65)
+  assert.equal(unhedged.scenarios.flat.endpointLossUsdc, 0)
 })

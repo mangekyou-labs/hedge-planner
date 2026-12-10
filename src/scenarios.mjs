@@ -1,5 +1,5 @@
 import { requireValid } from './accounts.mjs'
-import { markHedge } from './venue.mjs'
+import { borrowCarry, markHedge } from './venue.mjs'
 
 export function resolveScenarioParameters(parameters, valueUsdc) {
   const resolved = {
@@ -19,9 +19,10 @@ export function resolveScenarioParameters(parameters, valueUsdc) {
   requireValid(Number.isFinite(collateralCapUsdc) && collateralCapUsdc >= 0,
     'INVALID_COLLATERAL_CAP', 'Enter a collateral cap of 0 USDC or more.')
   const { hedgeSizeUsd } = resolved
-  requireValid(hedgeSizeUsd === undefined || (Number.isSafeInteger(Math.round(hedgeSizeUsd * 1e6))
-      && Number.isFinite(hedgeSizeUsd) && hedgeSizeUsd >= 0 && (hedgeSizeUsd === 0 || hedgeSizeUsd >= 1e-6)),
-    'INVALID_HEDGE_SIZE', 'Enter a hedge size of zero or at least 0.000001 USD.')
+  requireValid(hedgeSizeUsd === undefined || (Number.isFinite(hedgeSizeUsd)
+      && hedgeSizeUsd >= 0 && (hedgeSizeUsd === 0 || hedgeSizeUsd >= 1e-6)
+      && Number.isSafeInteger(Math.round(hedgeSizeUsd * 1e6))),
+    'INVALID_HEDGE_SIZE', 'Enter a hedge size of zero or from 0.000001 to 9,007,199,254 USD.')
   return resolved
 }
 
@@ -49,7 +50,7 @@ export function modelHedged(hedge, unhedged, { horizonDays, lossBudgetUsdc }) {
   const hours = horizonDays * 24
   const { status, borrow, fees, sizeUsd } = hedge
   const borrowSummary = borrow.status === 'available'
-    ? { ...borrow, horizonCarryUsdc: sizeUsd * borrow.hourlyRate * hours }
+    ? { ...borrow, horizonCarryUsdc: borrowCarry(sizeUsd, borrow.hourlyRate, hours) }
     : borrow
   if (status === 'unavailable') return { ...hedge, borrow: borrowSummary }
 

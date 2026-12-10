@@ -51,18 +51,18 @@ function readFeeConditions(account, blockTime) {
   const factor = raw(904)
   const exponent = sol.getFloat32(912, true)
   const threshold = raw(916)
-  requireValid(factor === 0n || (threshold > 0n && Number.isFinite(exponent) && exponent >= 0),
-    'INVALID_IMPACT_PARAMETERS', 'Additive impact is unavailable because its SOL custody parameters are invalid.')
+  const impact = estimate(() => {
+    requireValid(factor === 0n || (threshold > 0n && Number.isFinite(exponent) && exponent >= 0),
+      'INVALID_IMPACT_PARAMETERS', 'Additive impact is unavailable because its SOL custody parameters are invalid.')
+    return { factor, exponent, threshold, imbalance: activeImbalance(sol, blockTime) }
+  })
   return {
     open: raw(296),
     close: raw(304),
     scalar: raw(151),
-    factor,
-    exponent,
-    threshold,
     cap: raw(924),
     liquidationLeverage: Number(raw(175)) / Number(BASIS_POINTS),
-    imbalance: activeImbalance(sol, blockTime),
+    impact,
   }
 }
 
@@ -81,27 +81,34 @@ function additiveImpact(sizeMicros, { imbalance, threshold, factor, exponent }) 
 const ceilDiv = (numerator, denominator) => (numerator + denominator - 1n) / denominator
 
 function feeQuote(conditions, sizeMicros) {
-  const { scalar, open, close, cap, imbalance } = conditions
+  const { scalar, open, close, cap, impact } = conditions
   const linear = scalar === 0n ? 0n : ceilDiv(sizeMicros * BASIS_POINTS, scalar)
   const inUsdc = (bps) => Number(sizeMicros * bps) / (USD_MICROS * Number(BASIS_POINTS))
-  function action(base, signedSize) {
-    const additive = additiveImpact(signedSize, conditions)
+  function action(base, additive) {
+    const components = { baseUsdc: inUsdc(base), linearUsdc: inUsdc(linear) }
+    if (additive === undefined) return components
     const uncapped = base + linear + additive
     const charged = uncapped > cap ? cap : uncapped
     return {
-      baseUsdc: inUsdc(base),
-      linearUsdc: inUsdc(linear),
+      ...components,
       additiveUsdc: inUsdc(additive),
       capDiscountUsdc: inUsdc(uncapped - charged),
       totalUsdc: inUsdc(charged),
     }
   }
 
+  const additive = impact.status === 'available' ? estimate(() => ({
+    open: additiveImpact(-sizeMicros, impact),
+    close: additiveImpact(sizeMicros, impact),
+  })) : impact
+
   return {
-    open: action(open, -sizeMicros),
-    close: action(close, sizeMicros),
+    status: additive.status,
+    reason: additive.reason,
+    open: action(open, additive.open),
+    close: { ...action(close, additive.close), estimateAt: 'recorded-venue-conditions' },
     maxFeeBps: Number(cap),
-    imbalanceUsdc: Number(imbalance) / USD_MICROS,
+    imbalanceUsdc: impact.imbalance === undefined ? null : Number(impact.imbalance) / USD_MICROS,
     liquidationCloseUsdc: inUsdc(close + linear),
   }
 }
@@ -190,13 +197,15 @@ export function readVenue(accounts, blockTime, whirlpoolPrice) {
   }
 }
 
-function quoteFees(venue, sizeUsd) {
+function quoteFees(venue, sizeMicros) {
   if (venue.feeConditions.status === 'unavailable') return venue.feeConditions
-  return estimate(() => feeQuote(venue.feeConditions, BigInt(Math.round(sizeUsd * USD_MICROS))))
+  return feeQuote(venue.feeConditions, sizeMicros)
 }
 
-export function quoteHedge(venue, sizeUsd, collateralCapUsdc) {
-  const fees = quoteFees(venue, sizeUsd)
+export function quoteHedge(venue, requestedSizeUsd, collateralCapUsdc) {
+  const sizeMicros = BigInt(Math.round(requestedSizeUsd * USD_MICROS))
+  const sizeUsd = Number(sizeMicros) / USD_MICROS
+  const fees = quoteFees(venue, sizeMicros)
   const { entry, borrow } = venue
   if (sizeUsd === 0) return { status: 'available', sizeUsd, entry, fees, borrow, plan: null }
   if (fees.status === 'unavailable') {
