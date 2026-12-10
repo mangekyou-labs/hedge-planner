@@ -22,6 +22,8 @@ The offline example includes 10,080 one-minute GeckoTerminal bars for its exact 
 
 Set `COINGECKO_PRO_API_KEY` in the server environment to enable replay for live positions. The browser requests the window from `GET /api/candles`. Run `npm run smoke:replay` with the key configured to check the latest complete one-day window on the example Whirlpool.
 
+Choose **Save report** to download the recorded inputs, available candles, and Calculator parameters as JSON. After the browser caches the Calculator during the first online visit, you can return to the same URL offline and use **Open saved report**. Reopening repeats the calculations and shows the recording age separately.
+
 ## Production on Render Free
 
 Create a Render Blueprint from an authorized hosted repository using [render.yaml](render.yaml). It declares one Free Node web service. Enter the two credentials as environment variables on the service. Use `SOLANA_RPC_URL` for on-chain reads and `COINGECKO_PRO_API_KEY` for live candles. Render supplies `PORT`, and the production listener binds to `0.0.0.0`. [Render Blueprint reference](https://render.com/docs/blueprint-spec)

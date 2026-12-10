@@ -22,6 +22,7 @@ const apiRoutes = new Map([
 const staticFiles = new Set([
   '/index.html',
   '/styles.css',
+  '/sw.js',
   '/fixtures/recorded-example.json',
   '/vendor/orca_whirlpools_core_js_bindings_bg.js',
   '/vendor/orca_whirlpools_core_js_bindings_bg.wasm',
@@ -47,6 +48,7 @@ async function serveStatic(pathname, request, response) {
     throw error
   }
   if (!info.isFile()) return text(response, 404, 'Not found')
+  if (asset === '/sw.js') response.setHeader('Cache-Control', 'no-cache')
   response.writeHead(200, {
     'Content-Type': contentTypes.get(extname(asset)),
     'Content-Length': info.size,
