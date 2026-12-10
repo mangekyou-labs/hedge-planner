@@ -1,0 +1,252 @@
+import { DAY_SECONDS } from './candles.mjs'
+import { number } from './display.mjs'
+import { formatUsdc } from './hedge-ui.mjs'
+
+const byId = (id) => document.getElementById(id)
+const put = (id, value) => { byId(id).textContent = value }
+const dateTime = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })
+const chartDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const axisNumber = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 })
+const signedPercent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 2, signDisplay: 'exceptZero' })
+const utc = (seconds) => `${dateTime.format(seconds * 1000)} UTC`
+
+let chart
+let chartFrame
+let chartObserver
+
+function drawChart() {
+  cancelAnimationFrame(chartFrame)
+  if (!chart) return
+  chartFrame = requestAnimationFrame(() => {
+    const canvas = byId('replay-chart')
+    const { width, height } = canvas.getBoundingClientRect()
+    if (!width || !height) return
+
+    const density = window.devicePixelRatio || 1
+    canvas.width = Math.round(width * density)
+    canvas.height = Math.round(height * density)
+    const ctx = canvas.getContext('2d')
+    ctx.scale(density, density)
+    const { startTime, endTime, unhedged, hedged, breach } = chart
+    const curves = [unhedged.points, hedged.points ?? []]
+    let low = Infinity
+    let high = -Infinity
+    for (const points of curves) {
+      for (const point of points) {
+        low = Math.min(low, point.valueUsdc)
+        high = Math.max(high, point.valueUsdc)
+      }
+    }
+    const padding = Math.max(0.01, (high - low) * 0.045)
+    low -= padding
+    high += padding
+    const left = 53
+    const right = width - 13
+    const top = 16
+    const bottom = height - 30
+    const x = (time) => left + (right - left) * (time - startTime) / (endTime - startTime)
+    const y = (value) => bottom - (bottom - top) * (value - low) / (high - low)
+    const styles = getComputedStyle(canvas)
+    ctx.font = `11px ${styles.getPropertyValue('--mono')}`
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'right'
+    ctx.fillStyle = styles.getPropertyValue('--muted').trim()
+    ctx.strokeStyle = styles.getPropertyValue('--line').trim()
+    ctx.beginPath()
+    for (let tick = 0; tick <= 4; tick += 1) {
+      const value = low + (high - low) * tick / 4
+      const py = y(value)
+      ctx.moveTo(left, py)
+      ctx.lineTo(right, py)
+      ctx.fillText(axisNumber.format(value), left - 7, py)
+    }
+    ctx.stroke()
+    ctx.textAlign = 'left'
+    ctx.fillText(chartDate.format(startTime * 1000), left, bottom + 15)
+    ctx.textAlign = 'right'
+    ctx.fillText(chartDate.format(endTime * 1000), right, bottom + 15)
+
+    if (breach) {
+      ctx.strokeStyle = styles.getPropertyValue('--warning').trim()
+      ctx.setLineDash([3, 3])
+      ctx.beginPath()
+      ctx.moveTo(x(breach.startTime), top)
+      ctx.lineTo(x(breach.startTime), bottom)
+      ctx.stroke()
+    }
+    ctx.lineWidth = 2
+    ctx.setLineDash([])
+    ctx.strokeStyle = styles.getPropertyValue('--accent').trim()
+    drawCurve(ctx, curves[0], x, y)
+    ctx.setLineDash([6, 3])
+    ctx.strokeStyle = styles.getPropertyValue('--good').trim()
+    drawCurve(ctx, curves[1], x, y)
+  })
+}
+
+function drawCurve(ctx, points, x, y) {
+  if (!points.length) return
+  if (points.length === 1) {
+    ctx.fillStyle = ctx.strokeStyle
+    ctx.fillRect(x(points[0].time) - 2, y(points[0].valueUsdc) - 2, 4, 4)
+    return
+  }
+
+  // Keep each rendered pixel’s extremes in time order, including short spikes.
+  const draw = (point) => ctx.lineTo(x(point.time), y(point.valueUsdc))
+  let pixel = -1
+  let min = points[0]
+  let max = points[0]
+  const flush = () => {
+    const first = min.time <= max.time ? min : max
+    draw(first)
+    if (min !== max) draw(first === min ? max : min)
+  }
+  ctx.beginPath()
+  ctx.moveTo(x(points[0].time), y(points[0].valueUsdc))
+  for (const point of points) {
+    const nextPixel = Math.floor(x(point.time))
+    if (nextPixel !== pixel) {
+      if (pixel !== -1) flush()
+      pixel = nextPixel
+      min = max = point
+    } else {
+      if (point.valueUsdc < min.valueUsdc) min = point
+      if (point.valueUsdc > max.valueUsdc) max = point
+    }
+  }
+  flush()
+  draw(points.at(-1))
+  ctx.stroke()
+}
+
+function sourceLink(id, url) {
+  const link = byId(id)
+  if (typeof url === 'string' && url.startsWith('https://')) link.href = url
+  else link.removeAttribute('href')
+}
+
+function curveValue(curve, key) {
+  return Number.isFinite(curve[key]) ? formatUsdc(curve[key]) : 'Unavailable'
+}
+
+export function renderReplay(replay, sizeUsd, retry) {
+  const { status, coverage, resolutionSeconds, startTime, endTime, source, sourceUrl, fetchedAt } = replay
+  const available = status === 'available'
+  const resolution = resolutionSeconds
+    ? `${number(resolutionSeconds / 60)} min candles${resolutionSeconds > 60 ? ' (fallback)' : ''}`
+    : ''
+  const quality = coverage
+    ? `${number(coverage.fraction, { style: 'percent', maximumFractionDigits: 2 })} coverage (${number(coverage.traded)} of ${number(coverage.expected)} traded intervals)`
+    : ''
+  const title = { latest: 'Latest complete window', rally: 'Largest rally', decline: 'Largest decline' }[replay.window]
+  put('replay-window', [
+    title,
+    Number.isFinite(startTime) && Number.isFinite(endTime) && `${utc(startTime)} to ${utc(endTime)}`,
+    available && `${signedPercent.format(replay.historicalReturn)} SOL`,
+  ].filter(Boolean).join(' · '))
+  put('replay-quality', [resolution, quality].filter(Boolean).join(' · '))
+  put('replay-source', source ?? '')
+  sourceLink('replay-source', sourceUrl)
+  const fetchTime = Date.parse(fetchedAt)
+  put('replay-fetch-time', Number.isFinite(fetchTime) ? `Candle capture ${utc(fetchTime / 1000)}` : '')
+  byId('replay-sources').hidden = !source
+  byId('replay-results').hidden = !available
+  byId('replay-retry').hidden = !retry
+  byId('replay-retry').onclick = retry ?? null
+  byId('replay-panel').setAttribute('aria-busy', String(status === 'loading'))
+  chart = available ? replay : null
+
+  if (available) {
+    const { breach, unhedged, hedged } = replay
+    if (breach) {
+      put('replay-status', `Maintenance breached in the interval ${utc(breach.startTime)} to ${utc(breach.endTime)}. The SOL/USDC candle high was ${formatUsdc(breach.poolHighPrice)}, equivalent to ${formatUsdc(breach.hedgeMarkPrice)} at the hedge mark. Remaining collateral was ${formatUsdc(breach.remainingCollateralUsdc)}.`)
+    } else if (sizeUsd === 0) {
+      put('replay-status', 'No hedge sized. Both curves have the same value.')
+    } else {
+      put('replay-status', hedged.reason ?? `No breach observed · ${resolution} · ${quality}`)
+    }
+    byId('replay-status').classList.toggle('hedge-warning', Boolean(breach) || hedged.status === 'unavailable')
+    for (const [name, curve] of [['unhedged', unhedged], ['hedged', hedged]]) {
+      put(`replay-${name}-drawdown`, curveValue(curve, 'worstDrawdownUsdc'))
+      put(`replay-${name}-loss`, curveValue(curve, 'endpointLossUsdc'))
+    }
+    byId('replay-hedged-legend').hidden = !hedged.points?.length
+    if (!chartObserver) {
+      chartObserver = new ResizeObserver(drawChart)
+      chartObserver.observe(byId('replay-chart'))
+    }
+  } else {
+    byId('replay-status').classList.toggle('hedge-warning', status === 'unavailable')
+    put('replay-status', replay.reason)
+  }
+  drawChart()
+  byId('replay-panel').hidden = false
+}
+
+export function openReplay(recording, sourceKind, buildReport) {
+  const scope = new AbortController()
+  const requests = new Map()
+  const pool = recording.accounts.whirlpool.address
+  let currentReport
+
+  function render(report) {
+    currentReport = report
+    if (!report) {
+      byId('replay-panel').hidden = true
+      return
+    }
+    const { replay, parameters: { horizonDays }, hedged: { sizeUsd } } = report
+    const window = replay.window
+    if (sourceKind !== 'live' || replay.startTime !== undefined) {
+      renderReplay(replay, sizeUsd)
+      return
+    }
+
+    const key = `${window}/${horizonDays}`
+    const error = requests.get(key)?.error
+    if (error) {
+      renderReplay({ window, status: 'unavailable', reason: error }, sizeUsd, () => {
+        requests.delete(key)
+        render(currentReport)
+      })
+      return
+    }
+    renderReplay({ window, status: 'loading', reason: 'Loading historical SOL/USDC prices…' }, sizeUsd)
+    if (requests.has(key)) return
+
+    const request = {}
+    requests.set(key, request)
+    const query = new URLSearchParams({ pool, horizonDays, window })
+    loadWindow(query, scope.signal).then((series) => {
+      if (series.pool !== pool || (series.window ?? 'latest') !== window
+          || series.endTime - series.startTime !== horizonDays * DAY_SECONDS) {
+        throw new Error('The server returned a different replay window.')
+      }
+      recording.candles = [...(recording.candles ?? []), series].slice(-5)
+      requests.delete(key)
+      const parameters = currentReport?.parameters
+      if (parameters?.horizonDays * DAY_SECONDS === series.endTime - series.startTime
+          && currentReport.replay.window === window) render(buildReport(recording, parameters))
+    }).catch((error) => {
+      if (scope.signal.aborted) return
+      request.error = error.message
+      if (currentReport?.parameters.horizonDays === horizonDays && currentReport.replay.window === window) {
+        render(currentReport)
+      }
+    })
+  }
+
+  return { render, close: () => scope.abort() }
+}
+
+async function loadWindow(query, signal) {
+  const response = await fetch(`./api/candles?${query}`, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(48_000)]),
+  }).catch(() => { throw new Error('Historical prices could not be reached. Try again.') })
+  const body = await response.json().catch(() => null)
+  if (!response.ok || !Array.isArray(body?.candles)) {
+    throw new Error(typeof body?.error === 'string' ? body.error : 'Historical prices could not be opened.')
+  }
+  return body
+}

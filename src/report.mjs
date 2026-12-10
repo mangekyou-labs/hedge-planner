@@ -4,6 +4,7 @@ import { quoteUncollectedFees } from './uncollected-fees.mjs'
 import { resolveScenarioParameters, modelUnhedged, modelHedged } from './scenarios.mjs'
 import { readVenue, quoteHedge } from './venue.mjs'
 import { sizeHedge } from './sizing.mjs'
+import { replayWindow } from './replay.mjs'
 
 export function buildReport(recordedInputs, parameters = {}) {
   requireValid(recordedInputs?.schemaVersion === 1, 'INVALID_SCHEMA', 'Recorded inputs must use schema version 1.')
@@ -30,6 +31,7 @@ export function buildReport(recordedInputs, parameters = {}) {
     unhedged,
     sizing,
     hedged: modelHedged(hedge, unhedged, scenarioParameters),
+    replay: replayWindow(recordedInputs.candles, lp, hedge, scenarioParameters),
     source: {
       slot, blockTime, fetchedAt,
       freshnessAtCapture: lagSeconds >= 60 ? 'stale' : 'fresh',

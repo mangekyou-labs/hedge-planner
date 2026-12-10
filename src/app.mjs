@@ -35,6 +35,13 @@ exampleButton.addEventListener('click', () => {
   openPosition({ action: exampleButton })
 })
 
+byId('download-snapshot').addEventListener('click', (event) => {
+  if (!activeRecording) return
+  if (downloadUrl) URL.revokeObjectURL(downloadUrl)
+  downloadUrl = URL.createObjectURL(new Blob([JSON.stringify(activeRecording)], { type: 'application/json' }))
+  event.currentTarget.href = downloadUrl
+})
+
 refreshButton.addEventListener('click', () => {
   openPosition({ address: activeRecording.accounts.position.address, action: refreshButton })
 })
@@ -98,9 +105,7 @@ function renderReport(report, recording, buildReport, sourceKind) {
   const { startingPoint, source } = report
   activeRecording = recording
   activeSource = sourceKind
-  if (downloadUrl) URL.revokeObjectURL(downloadUrl)
-  downloadUrl = URL.createObjectURL(new Blob([JSON.stringify(recording)], { type: 'application/json' }))
-  byId('download-snapshot').href = downloadUrl
+
   byId('stale-capture').hidden = source.freshnessAtCapture !== 'stale'
   const {
     lowerPrice, upperPrice, currentPrice, rangeStatus, solBalance,
@@ -141,5 +146,5 @@ function renderReport(report, recording, buildReport, sourceKind) {
       item.append(link, code)
       return item
     }))
-  openScenarioCalculator(recording, report, buildReport)
+  openScenarioCalculator(recording, report, buildReport, sourceKind)
 }

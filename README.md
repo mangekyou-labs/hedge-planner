@@ -17,3 +17,7 @@ The report builder accepts this recorded-inputs format along with the user's par
 Set `SOLANA_RPC_URL` in the server environment or in a local `.env` file to enable **Open live position** and **Refresh from chain**. The browser calls `GET /api/position?address=…` and receives only the snapshot. It can open the same LP position by its Position address or its SPL Token or Token-2022 NFT mint.
 
 Run `npm run smoke:mainnet` with the same RPC configuration to verify the example against mainnet. Pass a Position address or mint after `--` to check a different LP position. The static build continues to support **Open example** without an RPC server.
+
+The offline example includes 10,080 one-minute GeckoTerminal bars for its exact Whirlpool, with SOL priced in USDC. The recorded week ends at 10:41 UTC on December 10, 2026. Shorter horizons use the corresponding tail of that recording. Longer horizons require a live candle window. [Candle capture provenance](docs/replay-week-provenance.json)
+
+Set `COINGECKO_PRO_API_KEY` in the server environment to enable replay for live positions. The browser requests the window from `GET /api/candles`. Run `npm run smoke:replay` with the key configured to check the latest complete one-day window on the example Whirlpool.

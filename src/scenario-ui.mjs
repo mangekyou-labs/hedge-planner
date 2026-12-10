@@ -1,4 +1,5 @@
 import { amount, number } from './display.mjs'
+import { openReplay } from './replay-ui.mjs'
 import { renderHedgeDetails, formatUsdc } from './hedge-ui.mjs'
 
 const byId = (id) => document.getElementById(id)
@@ -10,7 +11,11 @@ const fields = {
   INVALID_COLLATERAL_CAP: 'scenario-cap',
 }
 
-export function openScenarioCalculator(recording, report, buildReport) {
+let replayView
+
+export function openScenarioCalculator(recording, report, buildReport, sourceKind) {
+  replayView?.close()
+  replayView = openReplay(recording, sourceKind, buildReport)
   const form = byId('scenario-inputs')
   const inputs = Object.values(fields).map(byId)
   const errorMessage = byId('scenario-error')
@@ -28,6 +33,7 @@ export function openScenarioCalculator(recording, report, buildReport) {
       `${amount(solBalance, price, 'SOL', 9)} · ${amount(usdcBalance, 1, 'USDC', 6)}`
   }
   renderScenarios(report)
+  replayView.render(report)
   byId('scenario-calculator').hidden = false
 
   form.onsubmit = (event) => event.preventDefault()
@@ -44,6 +50,7 @@ export function openScenarioCalculator(recording, report, buildReport) {
       const updated = buildReport(recording, enteredParameters)
       errorMessage.hidden = true
       renderScenarios(updated)
+      replayView.render(updated)
     } catch (error) {
       const input = fields[error.code] && byId(fields[error.code])
       if (input) {
@@ -55,6 +62,7 @@ export function openScenarioCalculator(recording, report, buildReport) {
       byId('sizing-result').hidden = true
       byId('scenario-results').hidden = true
       byId('hedge-details').hidden = true
+      replayView.render(null)
       byId('scenario-horizon-summary').textContent = ''
     }
   }

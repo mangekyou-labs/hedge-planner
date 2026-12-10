@@ -157,3 +157,18 @@ dd { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 
 @media (max-width: 20rem) {
   .scenario-inputs { grid-template-columns: 1fr; }
 }
+
+.replay-panel { grid-column: 1 / -1; }
+.replay-content { padding: 1.25rem clamp(1rem, 3vw, 2rem); }
+.replay-content p:empty, .replay-content span:empty { display: none; }
+#replay-status { margin-block: .35rem .75rem; font-weight: 650; }
+#replay-results { display: grid; gap: .75rem; }
+.replay-chart-heading, .replay-sources { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1rem; }
+.replay-chart-heading { justify-content: space-between; color: var(--muted); font-size: .8rem; }
+.replay-legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: 0; padding: 0; list-style: none; }
+.replay-legend li { display: flex; align-items: center; gap: .35rem; }
+.replay-legend li::before { content: ''; width: 1.25rem; border-top: 2px solid var(--accent); }
+.replay-legend .replay-hedged::before { border-top: 2px dashed var(--good); }
+#replay-chart { display: block; width: 100%; height: clamp(12rem, 34vw, 19rem); }
+.replay-value { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.replay-sources { margin-top: .75rem; }

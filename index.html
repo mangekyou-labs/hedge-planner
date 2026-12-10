@@ -80,7 +80,7 @@
             <div><dt>Freshness at capture</dt><dd id="capture-freshness"></dd></div>
           </dl>
           <ul id="account-links" class="account-links"></ul>
-          <a id="download-snapshot" href="./fixtures/recorded-example.json" download="lp-position-snapshot.json">Download raw snapshot</a>
+          <a id="download-snapshot" href="./fixtures/recorded-example.json" download="lp-position-snapshot.json">Download recorded inputs</a>
         </details>
       </section>
       <div id="scenario-calculator" class="calculator" hidden>
@@ -139,6 +139,44 @@
             <div><h2 id="hedge-details-title">Hedge costs and collateral</h2><p id="hedge-entry"></p></div>
           </div>
           <div id="hedge-economics" class="hedge-economics"></div>
+        </section>
+        <section id="replay-panel" class="surface replay-panel" aria-labelledby="replay-title" hidden>
+          <div class="surface-heading">
+            <div>
+              <h2 id="replay-title">Historical replay</h2>
+              <p id="replay-window"></p>
+            </div>
+          </div>
+          <div class="replay-content">
+            <div aria-live="polite">
+              <p id="replay-quality" class="secondary"></p>
+              <p id="replay-status"></p>
+            </div>
+            <div class="position-actions"><button id="replay-retry" type="button" class="secondary-button" hidden>Retry replay</button></div>
+            <div id="replay-results" hidden>
+              <div class="replay-chart-heading">
+                <span>Position value (USDC)</span>
+                <ul class="replay-legend">
+                  <li class="replay-alone">LP position alone</li>
+                  <li class="replay-hedged" id="replay-hedged-legend">With hedge</li>
+                </ul>
+              </div>
+              <canvas id="replay-chart" role="img" aria-label="LP position value by candle close across the replay window. Summary metrics follow."></canvas>
+              <div class="scenario-grid">
+                <table>
+                  <thead><tr><th scope="col">Curve</th><th scope="col">Worst drawdown</th><th scope="col">Endpoint loss</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">LP position alone</th><td class="replay-value" id="replay-unhedged-drawdown"></td><td class="replay-value" id="replay-unhedged-loss"></td></tr>
+                    <tr><th scope="row">With hedge</th><td class="replay-value" id="replay-hedged-drawdown"></td><td class="replay-value" id="replay-hedged-loss"></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="secondary">Candle returns are applied separately to the starting Whirlpool and hedge prices. The pool price acts as the oracle proxy. The borrow rate stays constant.</p>
+            </div>
+            <p class="replay-sources secondary" id="replay-sources" hidden>
+              <a id="replay-source"></a><span id="replay-fetch-time"></span><a href="https://www.coingecko.com/en/api">Powered by CoinGecko API</a>
+            </p>
+          </div>
         </section>
       </div>
     </main>

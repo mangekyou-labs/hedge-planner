@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import candlesRoute from '../api/candles.mjs'
 import positionRoute from '../api/position.mjs'
 
 const root = resolve(fileURLToPath(new URL('../dist/', import.meta.url)))
@@ -20,6 +21,7 @@ createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
     if (pathname === '/api/position') return await positionRoute(request, response)
+    if (pathname === '/api/candles') return await candlesRoute(request, response)
     const file = resolve(root, pathname === '/' ? 'index.html' : `.${pathname}`)
     if (!file.startsWith(root + sep) || !(await stat(file)).isFile()) throw new Error('Missing file')
     response.writeHead(200, { 'Content-Type': contentTypes[extname(file)] ?? 'application/octet-stream' })

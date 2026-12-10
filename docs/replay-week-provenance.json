@@ -1,0 +1,102 @@
+{
+  "source": "GeckoTerminal",
+  "pool": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+  "baseMint": "So11111111111111111111111111111111111111112",
+  "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "currency": "token",
+  "resolutionSeconds": 60,
+  "pages": [
+    {
+      "index": "01",
+      "count": 1000,
+      "newest": 1796899200,
+      "oldest": 1796839260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796899259",
+      "fetchedAt": "2026-12-10T11:08:43.460Z"
+    },
+    {
+      "index": "02",
+      "count": 1000,
+      "newest": 1796839200,
+      "oldest": 1796779260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796839259",
+      "fetchedAt": "2026-12-10T11:08:51.262Z"
+    },
+    {
+      "index": "03",
+      "count": 1000,
+      "newest": 1796779200,
+      "oldest": 1796719260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796779259",
+      "fetchedAt": "2026-12-10T11:08:59.300Z"
+    },
+    {
+      "index": "04",
+      "count": 1000,
+      "newest": 1796719200,
+      "oldest": 1796659260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796719259",
+      "fetchedAt": "2026-12-10T11:09:07.094Z"
+    },
+    {
+      "index": "05",
+      "count": 1000,
+      "newest": 1796659200,
+      "oldest": 1796599260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796659259",
+      "fetchedAt": "2026-12-10T11:09:15.003Z"
+    },
+    {
+      "index": "06",
+      "count": 1000,
+      "newest": 1796599200,
+      "oldest": 1796539260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796599259",
+      "fetchedAt": "2026-12-10T11:09:22.788Z"
+    },
+    {
+      "index": "07",
+      "count": 1000,
+      "newest": 1796539200,
+      "oldest": 1796479260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796539259",
+      "fetchedAt": "2026-12-10T11:09:30.653Z"
+    },
+    {
+      "index": "08",
+      "count": 1000,
+      "newest": 1796479200,
+      "oldest": 1796419260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796479259",
+      "fetchedAt": "2026-12-10T11:10:38.861Z"
+    },
+    {
+      "index": "09",
+      "count": 1000,
+      "newest": 1796419200,
+      "oldest": 1796359260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796419259",
+      "fetchedAt": "2026-12-10T11:10:46.540Z"
+    },
+    {
+      "index": "10",
+      "count": 1000,
+      "newest": 1796359200,
+      "oldest": 1796299260,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=1000&before_timestamp=1796359259",
+      "fetchedAt": "2026-12-10T11:10:54.203Z"
+    },
+    {
+      "index": "11",
+      "count": 80,
+      "newest": 1796299200,
+      "oldest": 1796294460,
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/minute?aggregate=1&currency=token&token=base&include_empty_intervals=true&limit=80&before_timestamp=1796299259",
+      "fetchedAt": "2026-12-10T11:11:01.880Z"
+    }
+  ],
+  "startedAt": "2026-12-10T11:08:42.655Z",
+  "fetchedAt": "2026-12-10T11:11:01.880Z",
+  "startTime": 1796294460,
+  "endTime": 1796899260
+}
