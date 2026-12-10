@@ -148,6 +148,15 @@
             </div>
           </div>
           <div class="replay-content">
+            <div id="replay-presets" hidden>
+              <div class="position-actions replay-window-choices" role="group" aria-label="Replay window">
+                <button id="replay-choice-latest" type="button" class="secondary-button" aria-pressed="true">Latest complete window<small></small></button>
+                <button id="replay-choice-rally" type="button" class="secondary-button" aria-pressed="false">Largest rally<small></small></button>
+                <button id="replay-choice-decline" type="button" class="secondary-button" aria-pressed="false">Largest decline<small></small></button>
+              </div>
+              <div class="position-actions"><button id="find-replay-presets" type="button" class="secondary-button">Find rally and decline</button></div>
+              <p id="replay-preset-status" class="secondary" role="status"></p>
+            </div>
             <div aria-live="polite">
               <p id="replay-quality" class="secondary"></p>
               <p id="replay-status"></p>
