@@ -8,7 +8,9 @@
     "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.mjs",
     "smoke:mainnet": "node --env-file-if-exists=.env scripts/smoke-mainnet.mjs",
-    "smoke:replay": "node --env-file-if-exists=.env scripts/smoke-replay.mjs"
+    "smoke:replay": "node --env-file-if-exists=.env scripts/smoke-replay.mjs",
+    "start": "node scripts/serve.mjs",
+    "smoke:production": "node scripts/smoke-production.mjs"
   },
   "imports": {
     "#whirlpools-core": "@orca-so/whirlpools-core"
