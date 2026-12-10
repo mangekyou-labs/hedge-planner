@@ -17,11 +17,21 @@ function readOrcaAccount(account, label, size, discriminator) {
   return data
 }
 
+// Orca layouts: https://github.com/orca-so/whirlpools/tree/main/ts-sdk/client/src/generated/accounts
+export function decodePositionAccount(account) {
+  const position = readOrcaAccount(account, 'Position', 216, POSITION)
+  return {
+    position,
+    poolAddress: readAddress(position, 8),
+    positionMint: readAddress(position, 40),
+    lowerTick: position.getInt32(88, true),
+    upperTick: position.getInt32(92, true),
+  }
+}
+
 export function decodeLpPosition(accounts) {
-  // Orca Whirlpool account layouts: https://github.com/orca-so/whirlpools/tree/main/ts-sdk/client/src/generated/accounts
-  const position = readOrcaAccount(accounts.position, 'Position', 216, POSITION)
+  const { position, poolAddress, lowerTick, upperTick } = decodePositionAccount(accounts.position)
   const pool = readOrcaAccount(accounts.whirlpool, 'Whirlpool', 653, WHIRLPOOL)
-  const poolAddress = readAddress(position, 8)
   requireValid(poolAddress === accounts.whirlpool.address, 'WHIRLPOOL_MISMATCH', 'The LP position links to a different Whirlpool.')
   requireValid(
     readAddress(pool, 101) === SOL_MINT && readAddress(pool, 181) === USDC_MINT,
@@ -29,8 +39,6 @@ export function decodeLpPosition(accounts) {
   )
 
   const liquidity = readU128(position, 72)
-  const lowerTick = position.getInt32(88, true)
-  const upperTick = position.getInt32(92, true)
   const currentTick = pool.getInt32(81, true)
   const tickSpacing = pool.getUint16(41, true)
   const sqrtPrice = readU128(pool, 65)

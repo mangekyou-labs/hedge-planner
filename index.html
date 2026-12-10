@@ -22,10 +22,18 @@
       <div class="intro">
         <div>
           <h1>SOL/USDC hedge calculator</h1>
-          <p>Start with a recorded Orca LP position on Solana mainnet.</p>
+          <p>Open an Orca LP position on Solana mainnet or use the recorded example.</p>
         </div>
-        <button id="open-example" type="button">Open example</button>
       </div>
+      <form id="position-form" class="position-form">
+        <label for="position-address">Position address or NFT mint</label>
+        <div class="position-actions">
+          <input id="position-address" name="address" type="text" maxlength="80" autocomplete="off"
+            autocapitalize="off" spellcheck="false" required aria-describedby="example-status">
+          <button id="open-live" type="submit">Open live position</button>
+          <button id="open-example" class="secondary-button" type="button">Open example</button>
+        </div>
+      </form>
       <p id="example-status" class="message" role="status"></p>
       <section id="starting-point" class="surface" aria-labelledby="starting-title" hidden>
         <div class="surface-heading">
@@ -33,8 +41,13 @@
             <h2 id="starting-title" tabindex="-1">Starting point</h2>
             <p>Orca Whirlpool · SOL/USDC</p>
           </div>
-          <span class="range-status" id="range-status"></span>
+          <div class="position-actions">
+            <span class="range-status" id="range-status"></span>
+            <button id="refresh-position" class="secondary-button" type="button">Refresh from chain</button>
+          </div>
         </div>
+        <p id="refresh-status" class="message position-notice" role="status"></p>
+        <p id="stale-capture" class="position-notice" role="status" hidden>Stale snapshot. The RPC block time differs from the fetch time by at least one minute.</p>
         <div class="overview">
           <dl class="lp-value">
             <dt>LP position value</dt>
@@ -63,11 +76,11 @@
           <dl class="capture">
             <div><dt>Solana mainnet slot</dt><dd id="slot"></dd></div>
             <div><dt>Block time</dt><dd id="block-time"></dd></div>
-            <div><dt>Recorded at</dt><dd id="fetched-at"></dd></div>
+            <div><dt>Fetched at</dt><dd id="fetched-at"></dd></div>
             <div><dt>Freshness at capture</dt><dd id="capture-freshness"></dd></div>
           </dl>
           <ul id="account-links" class="account-links"></ul>
-          <a href="./fixtures/recorded-example.json" download>Download raw snapshot</a>
+          <a id="download-snapshot" href="./fixtures/recorded-example.json" download="lp-position-snapshot.json">Download raw snapshot</a>
         </details>
       </section>
     </main>

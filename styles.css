@@ -7,6 +7,8 @@
   --line: #d7e0eb;
   --accent: #1b4b81;
   --accent-tint: #eaf2fc;
+  --accent-hover: #123960;
+  --warning: #74490c;
   --good: #226146;
   --good-tint: #e4f4ec;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
@@ -35,9 +37,38 @@ h1, h2 { margin: 0; letter-spacing: -.035em; line-height: 1.14; }
 h1 { font-size: clamp(2rem, 5vw, 3rem); }
 h2 { font-size: 1.55rem; }
 .intro p, .surface-heading p { color: var(--muted); margin-top: .4rem; }
-#open-example { background: var(--accent); color: var(--paper); border: 1px solid var(--accent); border-radius: .45rem; padding: .6rem 1rem; min-height: 44px; cursor: pointer; font-weight: 650; }
-#open-example:hover { background: #123960; }
-#open-example:disabled { opacity: .65; cursor: progress; }
+.position-form { margin-bottom: 1rem; }
+.position-form label { display: block; margin-bottom: .35rem; font-weight: 650; }
+.position-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.position-actions input {
+  flex: 1 1 20rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: .55rem .75rem;
+  border: 1px solid var(--muted);
+  border-radius: .45rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.position-actions input[aria-invalid="true"] { border-color: var(--warning); }
+.position-actions button {
+  min-height: 44px;
+  padding: .55rem .85rem;
+  border: 1px solid var(--accent);
+  border-radius: .45rem;
+  background: var(--accent);
+  color: var(--paper);
+  cursor: pointer;
+  font-weight: 650;
+}
+.position-actions button:hover { background: var(--accent-hover); }
+.position-actions .secondary-button { background: var(--paper); color: var(--accent); }
+.position-actions .secondary-button:hover { background: var(--accent-tint); }
+.position-actions button:disabled { opacity: .65; cursor: progress; }
+.position-notice { padding: .65rem clamp(1rem, 3vw, 2rem); color: var(--warning); }
+.position-notice:empty { display: none; }
 .message { color: var(--muted); margin-bottom: 1rem; }
 .message:empty { margin: 0; }
 .surface { background: var(--paper); border: 1px solid var(--line); border-radius: .75rem; margin-top: .5rem; overflow: hidden; }

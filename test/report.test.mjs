@@ -85,3 +85,16 @@ function changeByte(account, index) {
   data[index] ^= 0xff
   account.data = data.toString('base64')
 }
+
+test('a malformed lower tick array leaves independent LP figures available and names the unavailable fees', async () => {
+  const { default: recorded } = await import('../fixtures/recorded-example.json', { with: { type: 'json' } })
+  const inputs = structuredClone(recorded)
+  inputs.accounts.tickArrayLower.data = 'YQ=='
+  const { startingPoint } = buildReport(inputs)
+  assert.equal(startingPoint.solBalance, 34.775588782)
+  assert.equal(startingPoint.usdcBalance, 1291.672569)
+  assert.deepEqual(startingPoint.uncollectedFees, {
+    status: 'unavailable',
+    reason: 'Lower tick array account has the wrong discriminator.',
+  })
+})
