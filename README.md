@@ -21,3 +21,17 @@ Run `npm run smoke:mainnet` with the same RPC configuration to verify the exampl
 The offline example includes 10,080 one-minute GeckoTerminal bars for its exact Whirlpool, with SOL priced in USDC. The recorded week ends at 10:41 UTC on December 10, 2026. Shorter horizons use the corresponding tail of that recording. Longer horizons require a live candle window. [Candle capture provenance](docs/replay-week-provenance.json)
 
 Set `COINGECKO_PRO_API_KEY` in the server environment to enable replay for live positions. The browser requests the window from `GET /api/candles`. Run `npm run smoke:replay` with the key configured to check the latest complete one-day window on the example Whirlpool.
+
+## Production on Render Free
+
+Create a Render Blueprint from an authorized hosted repository using [render.yaml](render.yaml). It declares one Free Node web service. Enter the two credentials as environment variables on the service. Use `SOLANA_RPC_URL` for on-chain reads and `COINGECKO_PRO_API_KEY` for live candles. Render supplies `PORT`, and the production listener binds to `0.0.0.0`. [Render Blueprint reference](https://render.com/docs/blueprint-spec)
+
+To run the production build locally:
+
+```sh
+npm ci --omit=dev
+npm run build
+NODE_ENV=production PORT=4173 npm start
+```
+
+Run `npm run smoke:production` in a second terminal, or pass the hosted origin after `--` to check a deployment. The smoke covers the health endpoint, Calculator HTML, recorded replay inputs, Orca WASM and API routing. The [judge walkthrough](docs/hackathon-submission.md) explains the current recorded outcome.

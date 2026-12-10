@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: lp-hedge-planner
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 24.x
+      - key: SOLANA_RPC_URL
+        sync: false
+      - key: COINGECKO_PRO_API_KEY
+        sync: false
