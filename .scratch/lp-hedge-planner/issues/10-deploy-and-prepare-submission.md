@@ -4,15 +4,15 @@
 
 **Blocked by:** 02, 07.
 
-**Status:** needs-info
+**Status:** resolved
 
-- [ ] A visitor can open the real recorded example from the deployed URL, change the inputs and inspect the latest-week replay.
-- [ ] The deployed server holds the private RPC URL and CoinGecko credential. The public report identifies recorded inputs and data limitations.
-- [ ] The submission write-up includes the deployed URL and walks a judge through the example, the sizing result and replay.
-- [ ] If the deadline requires a cut, defer the 90-day presets (08) first and saved-report reopening (09) second.
+- [x] A visitor can open the real recorded example from the deployed URL, change the inputs and inspect the latest-week replay.
+- [x] The deployed server holds the private RPC URL and CoinGecko credential. The public report identifies recorded inputs and data limitations.
+- [x] The submission write-up includes the deployed URL and walks a judge through the example, the sizing result and replay.
+- [x] If the deadline requires a cut, defer the 90-day presets (08) first and saved-report reopening (09) second. No deadline cut was needed.
 - [x] Show the real outcome of the eligible recorded window. A demo breach is optional.
 
-The Render Free Blueprint, production smoke, and [judge walkthrough](../../../docs/hackathon-submission.md) are prepared. The production request handler passed the in-process smoke and the recorded example passed Chromium checks at 375, 768 and 1280 pixels. The sandbox denied socket binding, so the local checks exercised the request handler without a bound listener. The hosted URL and deployed credential checks are pending.
+The Calculator is live on Render Free. The [judge walkthrough](../../../docs/hackathon-submission.md) includes the public URL, recorded inputs, sizing result and replay limitations.
 
 ## Comments
 
@@ -25,3 +25,7 @@ Later on 11 December, the saved local environment contained an HTTPS `SOLANA_RPC
 At 06:59 UTC on 11 December 2026, `npm run smoke:mainnet` and `npm run smoke:replay` passed in the user's terminal. The mainnet example was in range and valued at 3291.31049 USDC at slot 480110181, with reported freshness of 0.506 seconds. CoinGecko Analyst returned all 1,440 expected one-minute intervals for the exact example Whirlpool over one day, with no gaps and a final close of 57.612121 USDC per SOL. The live 90-day scan, public URL, deployed credential checks, hosted production smoke and hosted browser walkthrough are pending.
 
 At 07:21 UTC on 11 December 2026, the live 90-day scan and cache checks passed (08). Render confirmed availability of private Free Key Value in Singapore. Render could not fetch the private `mangekyou-labs/hedge-planner` repository, and no partial web service was created. GitHub returned HTTP 403 when adding the repository to Render's GitHub App installation `61839266`. A `mangekyou-labs` owner must grant that installation access to the repository. The public URL, deployed credential checks, hosted production smoke and hosted browser walkthrough remain pending.
+
+On 11 December 2026, Render Free in Singapore deployed build `c3fb07c`. The production smoke passed against the [public Calculator](https://lp-hedge-planner.onrender.com), including the health check, recorded replay assets and API routes. The hosted live position lookup returned Solana mainnet slot 480121162, the mint lookup returned slot 480121270, and the hosted CoinGecko replay returned 1,440 one-minute candles using the server configuration.
+
+Chromium opened the hosted recorded example at slot 479769588 and displayed its 3,367.93 USDC starting value and default 1,329 USD hedge. The latest-week replay displayed 10,080 of 10,080 one-minute intervals and no observed breach. Changing the loss budget to 100 USDC updated the proposed hedge to 1,512 USD and the modeled loss to 99.99 USDC. The same browser verified the live position at slot 480121276 and its seven-day replay with trades in all 10,080 one-minute intervals.

@@ -2,7 +2,7 @@
 
 **Track** · Trading & Financial Markets
 
-**Public demo** · Pending Render deployment
+**Public demo** · [Open the LP Hedge Planner](https://lp-hedge-planner.onrender.com)
 
 An Orca SOL/USDC liquidity position takes on more SOL as the price falls through its range. The Calculator finds the smallest fixed Jupiter Perpetuals SOL short that meets a loss budget, fits the collateral cap, and survives a same-size rally at the scenario horizon. The replay checks whether the proposed hedge would also have held through a historical price path. The Calculator is read-only and requires no wallet.
 
