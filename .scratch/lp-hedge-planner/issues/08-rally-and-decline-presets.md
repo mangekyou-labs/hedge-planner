@@ -15,6 +15,8 @@
 
 ## Comments
 
-An independently worked 90-day fixture verified the winning rally and decline dates and returns. Route and UI checks with fixtures verified scan reuse across reports and horizons, 24-hour expiry, and switching without a new starting snapshot. A live CoinGecko Analyst scan remains pending. It requires an Analyst key with pool OHLCV and usage access, outbound HTTPS, and sufficient API quota. The one-minute scan can use 130 OHLCV page requests plus the usage check, and the effective rate limit must fit those pages within three minutes. The unresolved live API prerequisite is tracked in ticket 06.
+An independently worked 90-day fixture verified the winning rally and decline dates and returns. Route and UI checks with fixtures verified scan reuse across reports and horizons, 24-hour expiry, and switching without a new starting snapshot. A live CoinGecko Analyst scan remains pending. It requires an Analyst key with pool OHLCV and usage access, outbound HTTPS, and sufficient API quota. The one-minute scan can use 130 OHLCV page requests plus the usage check, and the effective rate limit must fit those pages within three minutes.
 
 On 11 December 2026, available CoinGecko API credits and the effective rate limit remained unverified. The 90-day scan is pending usage verification and working provider DNS. Live preset dates, returns and cache reuse still need verification.
+
+At 06:59 UTC on 11 December 2026, the user's terminal verified live CoinGecko Analyst OHLCV access for the exact example Whirlpool. The one-day response contained all 1,440 expected one-minute intervals with no gaps and a final close of 57.612121 USDC per SOL. Available credits, the effective rate limit, and live 90-day preset dates, returns and cache reuse still need verification.
