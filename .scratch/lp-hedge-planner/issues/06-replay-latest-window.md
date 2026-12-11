@@ -22,3 +22,5 @@ Historical percentage moves are applied to the recorded starting prices. Liquidi
 ## Comments
 
 The [bundled candle capture and provenance](../../../docs/replay-week-provenance.json) document the exact Whirlpool and 10,080 traded one-minute intervals. The integrated tests cover valuation, gaps, coverage, fallback metadata and breach behavior, and Chromium displayed the recorded week. The live Analyst check requires a server-side `COINGECKO_PRO_API_KEY` with access to pool OHLCV, API credits and outbound HTTPS. Run `npm run smoke:replay` to verify a usable example-pool window with SOL priced in USDC.
+
+On 11 December 2026, `COINGECKO_PRO_API_KEY` was present in the saved local environment. `npm run smoke:replay` stopped at DNS resolution with `ENOTFOUND` for the CoinGecko provider host. The example-pool response and the key's access to pool OHLCV remain unverified.
